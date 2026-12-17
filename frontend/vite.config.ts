@@ -3,6 +3,10 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const outDir = process.env.BUILD_OUT_DIR
+  ? path.resolve(__dirname, process.env.BUILD_OUT_DIR)
+  : path.resolve(__dirname, "../static/dist");
+
 export default defineConfig({
   base: "/static/dist/",
   plugins: [react(), tailwindcss()],
@@ -12,7 +16,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: path.resolve(__dirname, "../static/dist"),
+    outDir,
     emptyOutDir: true,
     rollupOptions: {
       input: {
