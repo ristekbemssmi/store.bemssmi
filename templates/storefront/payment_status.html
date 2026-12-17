@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Status Pembayaran {{ order.invoice_number }} — {{ store_settings.store_name }}{% endblock %}
+
+{% block head_extra %}
+  {% if doku_creds.mode in ['sandbox', 'production'] %}
+    <script src="{{ doku_creds.jokul_js }}"></script>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container page-shell page-narrow">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--border);">
+      <div>
+        <div class="info-label">Invoice pesanan</div>
+        <h1 class="page-title" style="margin:4px 0 6px;">{{ order.invoice_number }}</h1>
+        <div class="mini-note">Dibuat pada {{ order.created_at }} • Penerima: <strong>{{ order.customer_name }}</strong></div>
+      </div>
+
+      <div style="text-align:right;">
+        {% if order.status == 'pending_payment' %}
+          <span class="badge badge-amber" style="font-size:13px;padding:6px 14px;">{{ lucide_icon('clock', 14) }} Menunggu Pembayaran DOKU</span>
+        {% elif order.status in ['paid', 'processing', 'shipped', 'completed'] %}
+          <span class="badge badge-green" style="font-size:13px;padding:6px 14px;">{{ lucide_icon('check-circle', 14) }} Pembayaran Terverifikasi ({{ order.status|upper }})</span>
+        {% else %}
+          <span class="badge badge-red" style="font-size:13px;padding:6px 14px;">{{ lucide_icon('x', 14) }} {{ order.status|upper }}</span>
+        {% endif %}
+        <div class="price-strong" style="font-size:22px;margin-top:8px;">{{ order.total_amount|rupiah }}</div>
+      </div>
+    </div>
+
+    {% if order.status == 'pending_payment' and doku_tx %}
+      <div class="soft-panel" style="margin:22px 0;">
+        <h3 class="card-heading">Selesaikan Pembayaran via DOKU ({{ doku_tx.mode|upper }})</h3>
+        <p class="panel-copy" style="margin-bottom:16px;">
+          Klik tombol di bawah untuk membuka halaman pembayaran DOKU (Virtual Account, QRIS, E-Wallet, Retail, Kartu Kredit).
+          Batas waktu pembayaran: <strong>{{ doku_tx.expired_at }}</strong>.
+        </p>
+        <div class="action-row">
+          {% if doku_tx.mode in ['sandbox', 'production'] %}
+            <button type="button" class="btn btn-primary btn-lg" onclick="if(window.loadJokulCheckout){loadJokulCheckout('{{ doku_tx.payment_url }}');}else{window.location.href='{{ doku_tx.payment_url }}';}">
+              {{ lucide_icon('credit-card', 17) }} Buka Popup DOKU Checkout
+            </button>
+            <a href="{{ doku_tx.payment_url }}" target="_blank" class="btn btn-outline btn-lg">Buka di Tab Baru</a>
+          {% else %}
+            <a href="{{ doku_tx.payment_url }}" class="btn btn-primary btn-lg">{{ lucide_icon('credit-card', 17) }} Lanjutkan ke Halaman Bayar DOKU</a>
+          {% endif %}
+          <button type="button" class="btn btn-outline" onclick="checkPaymentStatusNow()">{{ lucide_icon('refresh-cw', 15) }} Cek Status Pembayaran</button>
+        </div>
+      </div>
+    {% elif order.status in ['paid', 'processing', 'shipped', 'completed'] %}
+      <div class="success-panel" style="margin:22px 0;">
+        <h3 class="card-heading">Pembayaran Berhasil Dikonfirmasi</h3>
+        <p class="panel-copy" style="margin-bottom:14px;">
+          Channel: <strong>{{ order.payment_channel or 'DOKU Checkout' }}</strong> • Dibayar pada: <strong>{{ order.paid_at }}</strong>
+          {% if order.tracking_number %} • Nomor Resi: <strong>{{ order.tracking_number }}</strong>{% endif %}
+        </p>
+        <div class="action-row">
+          <a href="{{ url_for('storefront.invoice_page', invoice_number=order.invoice_number) }}" class="btn btn-primary">{{ lucide_icon('receipt', 16) }} Lihat &amp; Cetak Invoice</a>
+          <a href="{{ url_for('storefront.track_order', invoice=order.invoice_number) }}" class="btn btn-outline">{{ lucide_icon('truck', 16) }} Lacak Pengiriman</a>
+        </div>
+      </div>
+    {% endif %}
+
+    <h3 class="card-heading" style="margin-top:22px;">Rincian Item Pesanan</h3>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Produk</th><th>Harga</th><th>Qty</th><th>Subtotal</th></tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+            <tr>
+              <td>
+                <strong>{{ it.product_name }}</strong>
+                {% if it.variant_label %}<div class="mini-note">Varian: {{ it.variant_label }}</div>{% endif %}
+              </td>
+              <td>{{ it.unit_price|rupiah }}</td>
+              <td>{{ it.quantity }}</td>
+              <td><strong>{{ it.subtotal|rupiah }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="order-summary" style="margin-top:16px;">
+      <div class="summary-row"><span>Subtotal</span><strong>{{ order.subtotal|rupiah }}</strong></div>
+      <div class="summary-row"><span>Ongkos Kirim ({{ order.courier_code }})</span><strong>{{ order.shipping_cost|rupiah }}</strong></div>
+      {% if order.discount_amount > 0 %}
+        <div class="summary-row" style="color:var(--success);"><span>Diskon ({{ order.voucher_code }})</span><strong>-{{ order.discount_amount|rupiah }}</strong></div>
+      {% endif %}
+      <div class="summary-row summary-total"><span>Total</span><span class="navy">{{ order.total_amount|rupiah }}</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function checkPaymentStatusNow() {
+    const res = await fetch("/api/doku/status/{{ order.invoice_number }}");
+    const data = await res.json();
+    if (data.ok && data.status !== "{{ order.status }}") {
+      window.location.reload();
+    } else {
+      showToast("Status saat ini: " + (data.status || "{{ order.status }}"), "success");
+    }
+  }
+  {% if order.status == 'pending_payment' %}
+    setInterval(async () => {
+      const res = await fetch("/api/doku/status/{{ order.invoice_number }}");
+      const data = await res.json();
+      if (data.ok && data.status !== "pending_payment") {
+        window.location.reload();
+      }
+    }, 5000);
+  {% endif %}
+</script>
+{% endblock %}

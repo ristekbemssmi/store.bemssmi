@@ -1,0 +1,169 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}{{ 'Edit Produk' if product else 'Tambah Produk Baru' }} — Admin{% endblock %}
+{% block page_title %}{{ 'Edit Produk: ' + product.name if product else 'Form Tambah Produk Baru' }}{% endblock %}
+
+{% block admin_content %}
+<form method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="grid-2" style="align-items:start;">
+    <div class="panel">
+      <div class="panel-head"><h3>Informasi Dasar Produk</h3></div>
+
+      <div class="form-group">
+        <label class="form-label">Nama Produk *</label>
+        <input type="text" name="name" class="form-control" required value="{{ product.name if product else '' }}" placeholder="Contoh: Jaket Parka BEM SSMI 2026">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">SKU Utama *</label>
+          <input type="text" name="sku" class="form-control" required value="{{ product.sku if product else '' }}" placeholder="BEM-PK-013">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Slug URL (otomatis jika kosong)</label>
+          <input type="text" name="slug" class="form-control" value="{{ product.slug if product else '' }}" placeholder="jaket-parka-bem-ssmi-2026">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Kategori *</label>
+        <select name="category_id" class="form-control" required>
+          {% for c in categories %}
+            <option value="{{ c.id }}" {% if product and product.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Ringkasan Singkat (Short Description)</label>
+        <input type="text" name="short_desc" class="form-control" value="{{ product.short_desc if product else '' }}" placeholder="1 kalimat keunggulan utama produk">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Deskripsi Lengkap Produk</label>
+        <textarea name="description" rows="6" class="form-control" placeholder="Jelaskan bahan, fitur, ukuran, garansi...">{{ product.description if product else '' }}</textarea>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:16px;">
+      <div class="panel">
+        <div class="panel-head"><h3>Harga, Berat &amp; Stok</h3></div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Harga Jual (Rp) *</label>
+            <input type="number" name="price" class="form-control" required min="0" value="{{ product.price if product else 100000 }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harga Coret (Opsional)</label>
+            <input type="number" name="compare_at_price" class="form-control" min="0" value="{{ product.compare_at_price if product and product.compare_at_price else '' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harga Modal (HPP)</label>
+            <input type="number" name="cost_price" class="form-control" min="0" value="{{ product.cost_price if product else 0 }}">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Berat (Gram) *</label>
+            <input type="number" name="weight_grams" class="form-control" required min="50" value="{{ product.weight_grams if product else 300 }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Stok Total (otomatis jika ada varian)</label>
+            <input type="number" name="stock" class="form-control" min="0" value="{{ product.stock if product else 20 }}">
+          </div>
+        </div>
+
+        <div style="display:flex;gap:18px;flex-wrap:wrap;padding-top:6px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;">
+            <input type="checkbox" name="is_active" value="1" {% if not product or product.is_active %}checked{% endif %}> Produk Aktif Dijual
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;">
+            <input type="checkbox" name="is_featured" value="1" {% if product and product.is_featured %}checked{% endif %}> Tampilkan di Unggulan
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;">
+            <input type="checkbox" name="is_flash_sale" value="1" {% if product and product.is_flash_sale %}checked{% endif %}> {{ lucide_icon('zap', 14) }} Masuk Flash Sale
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Foto Utama &amp; Galeri Produk</h3></div>
+        {% if product and product.image_url %}
+          <div style="margin-bottom:12px;">
+            <img src="{{ product.image_url }}" alt="Preview" style="width:110px;height:110px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;">
+          </div>
+        {% endif %}
+        <div class="form-group">
+          <label class="form-label">Upload Foto Utama (PNG/JPG/WEBP)</label>
+          <input type="file" name="image_file" class="form-control" accept="image/*">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Atau URL / Path Gambar</label>
+          <input type="text" name="image_url" class="form-control" value="{{ product.image_url if product else '/static/images/products/kaos-ssmi.png' }}">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Upload Foto Galeri Tambahan (Multi-upload)</label>
+          <input type="file" name="gallery_files[]" class="form-control" accept="image/*" multiple>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Variants Builder -->
+  <div class="panel">
+    <div class="panel-head">
+      <h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('palette', 18) }} Varian Produk (Ukuran, Warna, Paket)</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="addVariantRow()">+ Tambah Varian</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Nama Atribut</th><th>Nilai Varian</th><th>SKU Varian</th><th>Selisih Harga (Rp)</th><th>Stok Varian</th><th></th></tr>
+        </thead>
+        <tbody id="variants-tbody">
+          {% for v in variants %}
+            <tr>
+              <td><input type="text" name="variant_name[]" class="form-control" value="{{ v.variant_name }}"></td>
+              <td><input type="text" name="variant_value[]" class="form-control" value="{{ v.variant_value }}"></td>
+              <td><input type="text" name="variant_sku[]" class="form-control" value="{{ v.sku }}"></td>
+              <td><input type="number" name="variant_price_diff[]" class="form-control" value="{{ v.price_diff }}"></td>
+              <td><input type="number" name="variant_stock[]" class="form-control" value="{{ v.stock }}" min="0"></td>
+              <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">Hapus</button></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Specs Builder -->
+  <div class="panel">
+    <div class="panel-head">
+      <h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('list', 18) }} Spesifikasi Produk</h3>
+      <button type="button" class="btn btn-outline btn-sm" onclick="addSpecRow()">+ Tambah Spesifikasi</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Label Spesifikasi</th><th>Nilai</th><th></th></tr></thead>
+        <tbody id="specs-tbody">
+          {% for k, val in specs.items() %}
+            <tr>
+              <td><input type="text" name="spec_key[]" class="form-control" value="{{ k }}"></td>
+              <td><input type="text" name="spec_value[]" class="form-control" value="{{ val }}"></td>
+              <td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest('tr').remove()">Hapus</button></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;">
+    <button type="submit" class="btn btn-primary" style="padding:12px 28px;font-size:15px;">{{ lucide_icon('save', 16) }} Simpan Produk</button>
+    <a href="{{ url_for('admin.products') }}" class="btn btn-outline">Batal</a>
+  </div>
+</form>
+{% endblock %}

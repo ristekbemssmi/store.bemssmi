@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Tentang &amp; Bantuan | {{ store_settings.store_name }}{% endblock %}
+{% block content %}
+<div class="container page-shell page-narrow">
+  <div class="card" style="margin-bottom:20px;">
+    <span class="badge badge-brand">Tentang Kami</span>
+    <h1 class="page-title" style="margin:10px 0;">{{ store_settings.store_name }}</h1>
+    <p class="panel-copy">{{ store_settings.store_tagline }}. Seluruh keuntungan dikelola Departemen Kewirausahaan BEM SSMI untuk mendukung program kerja, beasiswa kegiatan, dan riset mahasiswa.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3 class="card-heading">{{ lucide_icon('credit-card', 18) }} Pembayaran via DOKU</h3>
+      <p class="panel-copy">Kanal pembayaran tersedia melalui DOKU Payment Gateway: BCA VA, Mandiri VA, BNI VA, BRI VA, QRIS (semua e-wallet &amp; m-banking), OVO, DANA, ShopeePay, Alfamart, hingga Kartu Kredit/Debit.</p>
+    </div>
+    <div class="card">
+      <h3 class="card-heading">{{ lucide_icon('package', 18) }} Pengiriman &amp; Ambil di Kampus</h3>
+      <p class="panel-copy">Pengiriman menjangkau seluruh Indonesia via JNE, J&amp;T, SiCepat, AnterAja, dan GoSend Instant, atau ambil gratis ongkir di <strong>Sekretariat BEM SSMI</strong> ({{ store_settings.store_address }}).</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

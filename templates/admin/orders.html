@@ -1,0 +1,73 @@
+{% extends 'components/admin_base.html' %}
+{% block title %}Pesanan &amp; Pengiriman — Admin{% endblock %}
+{% block page_title %}Manajemen Pesanan &amp; Resi Pengiriman{% endblock %}
+
+{% block admin_content %}
+<div class="panel">
+  <div class="panel-head">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <a href="{{ url_for('admin.orders') }}" class="btn btn-sm {% if not status %}btn-primary{% else %}btn-outline{% endif %}">Semua</a>
+      {% for st, lbl in [('pending_payment','Menunggu Bayar'), ('paid','Sudah Dibayar'), ('processing','Diproses'), ('shipped','Dikirim'), ('completed','Selesai'), ('cancelled','Dibatalkan')] %}
+        <a href="{{ url_for('admin.orders', status=st) }}" class="btn btn-sm {% if status == st %}btn-primary{% else %}btn-outline{% endif %}">
+          {{ lbl }} ({{ status_counts.get(st, 0) }})
+        </a>
+      {% endfor %}
+    </div>
+
+    <form method="GET" style="display:flex;gap:8px;flex-wrap:wrap;flex:1 1 240px;">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input type="text" name="q" value="{{ q }}" class="form-control" style="flex:1 1 180px;" placeholder="Cari invoice atau nama...">
+      <button type="submit" class="btn btn-outline">Cari</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice</th>
+          <th>Pelanggan</th>
+          <th>Kurir &amp; Resi</th>
+          <th>Total Tagihan</th>
+          <th>Channel DOKU</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+          <tr>
+            <td>
+              <strong>{{ o.invoice_number }}</strong>
+              <div style="font-size:11.5px;color:#64748b;">{{ o.created_at }} • {{ o.item_count }} item</div>
+            </td>
+            <td>
+              <strong>{{ o.customer_name }}</strong>
+              <div style="font-size:12px;color:#64748b;">{{ o.shipping_city }}, {{ o.shipping_province }}</div>
+            </td>
+            <td>
+              <div>{{ o.courier_code }} {{ o.courier_service }}</div>
+              {% if o.tracking_number %}<code style="font-size:11.5px;">{{ o.tracking_number }}</code>{% endif %}
+            </td>
+            <td><strong>{{ o.total_amount|rupiah }}</strong></td>
+            <td><span class="badge badge-slate">{{ o.payment_channel or o.payment_method_pref }}</span></td>
+            <td>
+              <span class="badge {% if o.status in ['paid','processing','shipped','completed'] %}badge-green{% elif o.status == 'pending_payment' %}badge-amber{% else %}badge-red{% endif %}">
+                {{ o.status|upper }}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <a href="{{ url_for('admin.order_detail', invoice_number=o.invoice_number) }}" class="btn btn-primary btn-sm">Kelola</a>
+                <a href="{{ url_for('admin.shipping_label', invoice_number=o.invoice_number) }}" target="_blank" class="btn btn-outline btn-sm">Label</a>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" style="text-align:center;color:#64748b;padding:28px;">Belum ada pesanan pada filter ini.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

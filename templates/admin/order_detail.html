@@ -1,0 +1,105 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Detail Pesanan {{ order.invoice_number }} — Admin{% endblock %}
+{% block page_title %}Detail Pesanan {{ order.invoice_number }}{% endblock %}
+
+{% block admin_content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+  <a href="{{ url_for('admin.orders') }}" class="btn btn-outline btn-sm">← Kembali ke Daftar Pesanan</a>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('storefront.invoice_page', invoice_number=order.invoice_number) }}" target="_blank" class="btn btn-outline btn-sm">{{ lucide_icon('receipt', 14) }} Cetak Invoice</a>
+    <a href="{{ url_for('admin.shipping_label', invoice_number=order.invoice_number) }}" target="_blank" class="btn btn-primary btn-sm">{{ lucide_icon('tag', 14) }} Cetak Label Pengiriman</a>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start;">
+  <div style="display:grid;gap:16px;">
+    <div class="panel">
+      <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('package', 18) }} Item Pesanan</h3></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Produk</th><th>SKU</th><th>Harga</th><th>Qty</th><th>Subtotal</th></tr></thead>
+          <tbody>
+            {% for it in items %}
+              <tr>
+                <td>
+                  <strong>{{ it.product_name }}</strong>
+                  {% if it.variant_label %}<div style="font-size:12px;color:#64748b;">{{ it.variant_label }}</div>{% endif %}
+                </td>
+                <td><code>{{ it.sku }}</code></td>
+                <td>{{ it.unit_price|rupiah }}</td>
+                <td>{{ it.quantity }}</td>
+                <td><strong>{{ it.subtotal|rupiah }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;display:grid;gap:5px;font-size:13.5px;">
+        <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>{{ order.subtotal|rupiah }}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>Ongkos Kirim ({{ order.courier_code }} - {{ order.courier_service }})</span><strong>{{ order.shipping_cost|rupiah }}</strong></div>
+        {% if order.discount_amount > 0 %}
+          <div style="display:flex;justify-content:space-between;color:#16a34a;"><span>Diskon ({{ order.voucher_code }})</span><strong>-{{ order.discount_amount|rupiah }}</strong></div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:800;margin-top:6px;">
+          <span>Total Dibayar</span><span style="color:#0f766e;">{{ order.total_amount|rupiah }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('map-pin', 18) }} Informasi Pengiriman</h3></div>
+      <p style="margin:0 0 6px;"><strong>{{ order.customer_name }}</strong> ({{ order.customer_phone }} • {{ order.customer_email }})</p>
+      <p style="margin:0 0 10px;color:#475569;font-size:13.5px;">{{ order.shipping_address }}, {{ order.shipping_district }}, {{ order.shipping_city }}, {{ order.shipping_province }} {{ order.shipping_postal_code }}</p>
+      <div style="font-size:13px;color:#475569;">Catatan Pembeli: <em>{{ order.notes or '-' }}</em></div>
+    </div>
+  </div>
+
+  <div style="display:grid;gap:16px;">
+    <div class="panel">
+      <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('truck', 18) }} Update Status Pesanan &amp; Input Nomor Resi</h3></div>
+      <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-group">
+          <label class="form-label">Status Pesanan</label>
+          <select name="status" class="form-control">
+            {% for st, lbl in [('pending_payment','Menunggu Pembayaran'),('paid','Sudah Dibayar (Paid)'),('processing','Sedang Dikemas (Processing)'),('shipped','Sedang Dikirim (Shipped)'),('completed','Pesanan Selesai (Completed)'),('cancelled','Dibatalkan (Cancelled)'),('expired','Kedaluwarsa (Expired)')] %}
+              <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nomor Resi Pengiriman ({{ order.courier_code }})</label>
+          <input type="text" name="tracking_number" class="form-control" value="{{ order.tracking_number or '' }}" placeholder="Contoh: JNE-018299481201">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Catatan Internal / Pembeli</label>
+          <textarea name="notes" rows="2" class="form-control">{{ order.notes or '' }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">{{ lucide_icon('save', 16) }} Simpan Status &amp; Resi</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('credit-card', 18) }} Riwayat Transaksi DOKU ({{ doku_txs|length }})</h3></div>
+      {% for tx in doku_txs %}
+        <div style="border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>{{ tx.mode|upper }} • {{ tx.payment_method or 'ALL' }}</strong>
+            <span class="badge {% if tx.status == 'SUCCESS' %}badge-green{% elif tx.status == 'PENDING' %}badge-amber{% else %}badge-red{% endif %}">{{ tx.status }}</span>
+          </div>
+          <div>Request-Id: <code>{{ tx.request_id }}</code></div>
+          <div>Signature Verified: <strong>{{ 'Ya (HMACSHA256 Valid)' if tx.signature_verified else 'Belum / Pending' }}</strong></div>
+          <div>Waktu Lunas: {{ tx.paid_at or '-' }}</div>
+        </div>
+      {% else %}
+        <p style="color:var(--muted);">Belum ada catatan transaksi DOKU.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

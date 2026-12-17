@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% from 'components/product_card.html' import render_product_card %}
+{% from 'components/icons.html' import lucide_icon, star_rating %}
+{% block title %}{{ store_settings.store_name }} | Merchandise &amp; Kebutuhan Mahasiswa{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='dist/styles.css') }}">
+{% endblock %}
+
+{% block content %}
+<div id="bem-storefront-hero-root">
+  <!-- Progressive SSR fallback before hydration -->
+  <section class="hero-section">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-main">
+          <span class="hero-kicker">{{ lucide_icon('compass', 15) }} {{ store_settings.store_name }}</span>
+          <h1>Merchandise Resmi BEM SSMI Store</h1>
+          <p>Merchandise resmi, perlengkapan kuliah, dan tiket acara BEM SSMI dengan pembayaran DOKU.</p>
+          <div class="hero-cta">
+            <a href="{{ url_for('storefront.catalog') }}" class="btn btn-primary btn-lg">Belanja Sekarang</a>
+            <a href="{{ url_for('storefront.catalog', flash='1') }}" class="btn btn-accent btn-lg">{{ lucide_icon('zap', 16) }} Lihat Flash Sale</a>
+          </div>
+        </div>
+
+        <div class="hero-side">
+          <div class="promo-card">
+            <div>
+              <span class="badge badge-slate">{{ lucide_icon('ticket', 13) }} Kode promo</span>
+              <h3 class="promo-title">Diskon 10% Mahasiswa</h3>
+              <p class="mini-note" style="margin:0;">Gunakan kode <strong>BEMSSMI10</strong> saat checkout (min. belanja Rp 100.000).</p>
+            </div>
+            <a href="{{ url_for('storefront.catalog') }}" class="promo-link">Pakai di Katalog</a>
+          </div>
+
+          <div class="promo-card">
+            <div>
+              <span class="badge badge-green">{{ lucide_icon('credit-card', 13) }} Pembayaran DOKU</span>
+              <h3 class="promo-title">QRIS &amp; Multi Virtual Account</h3>
+              <p class="mini-note" style="margin:0;">Status pembayaran diperbarui otomatis, atau ambil pesanan gratis ongkir di Sekretariat BEM.</p>
+            </div>
+            <a href="{{ url_for('storefront.track_order') }}" class="promo-link">Lacak Pesanan</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+{% set hero_products = [] %}
+{% for p in featured_products[:4] %}
+  {% set _ = hero_products.append({
+    'id': p.id,
+    'name': p.name,
+    'slug': p.slug,
+    'category_name': p.category_name,
+    'price': p.price,
+    'compare_at_price': p.compare_at_price,
+    'stock': p.stock,
+    'sold_count': p.sold_count,
+    'image_url': p.image_url,
+    'is_flash_sale': p.is_flash_sale == 1
+  }) %}
+{% endfor %}
+<script id="bem-hero-bootstrap" type="application/json">{{ {
+  'storeName': store_settings.store_name or 'BEM SSMI Official Store',
+  'promoCode': vouchers[0].code if vouchers else 'BEMSSMI10',
+  'products': hero_products
+}|tojson }}</script>
+
+<section class="section" id="kategori">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-title">{{ lucide_icon('anchor', 20) }} Kategori Pilihan</h2>
+      <a href="{{ url_for('storefront.catalog') }}" class="section-more-link">Lihat Semua</a>
+    </div>
+    <div class="cat-grid">
+      {% set icon_map = {'shirt': 'shirt', 'badge': 'badge', 'bag': 'shopping-bag', 'laptop': 'headphones', 'book': 'book-open', 'ticket': 'ticket'} %}
+      {% for cat in categories %}
+        <a href="{{ url_for('storefront.catalog', kategori=cat.slug) }}" class="cat-card">
+          <div class="cat-icon-circle">{{ lucide_icon(icon_map.get(cat.icon, 'package'), 20) }}</div>
+          <div class="cat-card-title">{{ cat.name }}</div>
+          <div class="mini-note">{{ cat.product_count }} Produk</div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if flash_products %}
+<section class="section" id="flash-sale">
+  <div class="container">
+    <div class="section-head">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h2 class="section-title">{{ lucide_icon('zap', 20) }} Flash Sale</h2>
+        <span class="countdown-box" id="flash-countdown" data-end="{{ store_settings.flash_sale_end }}">00 : 00 : 00</span>
+      </div>
+      <a href="{{ url_for('storefront.catalog', flash='1') }}" class="section-more-link">Semua Promo</a>
+    </div>
+    <div class="product-grid">
+      {% for p in flash_products[:4] %}
+        {{ render_product_card(p, wishlist_ids) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="terlaris">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-title">{{ lucide_icon('compass', 20) }} Produk Terlaris &amp; Unggulan</h2>
+      <a href="{{ url_for('storefront.catalog', urut='terlaris') }}" class="section-more-link">Selengkapnya</a>
+    </div>
+    <div class="product-grid">
+      {% for p in featured_products %}
+        {{ render_product_card(p, wishlist_ids) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if vouchers %}
+<section class="section" id="voucher">
+  <div class="container">
+    <div class="card voucher-section">
+      <span class="voucher-tape-left" aria-hidden="true"></span>
+      <span class="voucher-tape-right" aria-hidden="true"></span>
+      <div class="section-head" style="margin-bottom:16px;">
+        <div>
+          <h2 class="card-heading" style="margin-bottom:4px;font-size:20px;">{{ lucide_icon('ticket', 20) }} Voucher &amp; Kupon Promo Aktif</h2>
+          <p class="mini-note" style="margin:0;">Salin kode di bawah dan pakai saat checkout.</p>
+        </div>
+      </div>
+      <div class="voucher-grid">
+        {% for v in vouchers %}
+          <div class="voucher-tile">
+            <div style="min-width:0;">
+              <div class="voucher-code">{{ v.code }}</div>
+              <div style="font-size:13.5px;font-weight:700;margin:4px 0 2px;color:var(--ink);">{{ v.title }}</div>
+              <div class="mini-note">Min. belanja {{ v.min_purchase|rupiah }}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="navigator.clipboard.writeText('{{ v.code }}');showToast('Kode {{ v.code }} disalin')">Salin</button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="terbaru">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-title">{{ lucide_icon('package', 20) }} Koleksi Terbaru</h2>
+      <a href="{{ url_for('storefront.catalog', urut='terbaru') }}" class="section-more-link">Lihat Semua</a>
+    </div>
+    <div class="product-grid">
+      {% for p in newest_products[:4] %}
+        {{ render_product_card(p, wishlist_ids) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if reviews %}
+<section class="section" id="ulasan">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="section-title">{{ lucide_icon('message-square', 20) }} Kata Pembeli BEM SSMI Store</h2>
+    </div>
+    <div class="grid-2">
+      {% for r in reviews %}
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <strong style="font-family:var(--font-heading);font-size:15px;color:var(--navy-title);">{{ r.reviewer_name }}</strong>
+            {{ star_rating(r.rating, 14) }}
+          </div>
+          <p class="review-comment">"{{ r.comment }}"</p>
+          <a href="{{ url_for('storefront.product_detail', slug=r.product_slug) }}" class="review-product-link">Produk: {{ r.product_name }}</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script type="module" src="{{ url_for('static', filename='dist/storefront.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Pengaturan Toko &amp; DOKU — Admin{% endblock %}
+{% block page_title %}Pengaturan Profil Toko &amp; Payment Gateway DOKU{% endblock %}
+
+{% block admin_content %}
+<form method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="grid-2" style="align-items:start;">
+    <div class="panel">
+      <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('store', 18) }} Profil Toko &amp; Promo Banner</h3></div>
+      <div class="form-group">
+        <label class="form-label">Nama Toko</label>
+        <input type="text" name="store_name" class="form-control" value="{{ cfg.store_name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tagline Toko</label>
+        <input type="text" name="store_tagline" class="form-control" value="{{ cfg.store_tagline }}">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Email Resmi</label>
+          <input type="email" name="store_email" class="form-control" value="{{ cfg.store_email }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. Telepon / WhatsApp</label>
+          <input type="text" name="store_phone" class="form-control" value="{{ cfg.store_phone }}">
+        </div>
+      </div>
+      <input type="hidden" name="store_whatsapp" value="{{ cfg.store_whatsapp }}">
+      <div class="form-group">
+        <label class="form-label">Kota Asal Pengiriman</label>
+        <input type="text" name="store_origin_city" class="form-control" value="{{ cfg.store_origin_city }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Alamat Sekretariat / Gudang</label>
+        <textarea name="store_address" rows="2" class="form-control">{{ cfg.store_address }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Teks Pengumuman Topbar</label>
+        <input type="text" name="announcement_text" class="form-control" value="{{ cfg.announcement_text }}">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Judul Flash Sale</label>
+          <input type="text" name="flash_sale_title" class="form-control" value="{{ cfg.flash_sale_title }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Akhir Flash Sale (YYYY-MM-DD HH:MM:SS)</label>
+          <input type="text" name="flash_sale_end" class="form-control" value="{{ cfg.flash_sale_end }}">
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:16px;">
+      <div class="panel">
+        <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('credit-card', 18) }} Konfigurasi DOKU Payment Gateway (Checkout API v1)</h3></div>
+        <div class="form-group">
+          <label class="form-label">Mode Integrasi DOKU</label>
+          <select name="doku_mode" class="form-control">
+            <option value="simulator" {% if cfg.doku_mode == 'simulator' %}selected{% endif %}>Simulator Lokal (Siap Uji Coba Tanpa API Key Merchant)</option>
+            <option value="sandbox" {% if cfg.doku_mode == 'sandbox' %}selected{% endif %}>DOKU Sandbox (https://api-sandbox.doku.com/checkout/v1/payment)</option>
+            <option value="production" {% if cfg.doku_mode == 'production' %}selected{% endif %}>DOKU Production (https://api.doku.com/checkout/v1/payment)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">DOKU Client-Id (dari DOKU Back Office)</label>
+          <input type="text" name="doku_client_id" class="form-control" value="{{ cfg.doku_client_id }}" placeholder="Contoh: MCH-0001-xxxxxxxxxxxx">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">DOKU Secret-Key (HMAC-SHA256)</label>
+          <input type="text" name="doku_secret_key" class="form-control" value="{{ cfg.doku_secret_key }}" placeholder="Masukkan Secret Key dari DOKU Back Office">
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Callback Base URL</label>
+            <input type="text" name="doku_callback_base_url" class="form-control" value="{{ cfg.doku_callback_base_url }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Batas Waktu Bayar (Menit)</label>
+            <input type="number" name="doku_payment_due_minutes" class="form-control" value="{{ cfg.doku_payment_due_minutes or 60 }}" min="15">
+          </div>
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12.5px;margin-bottom:14px;">
+          <strong>URL HTTP Notification (Webhook) Daftarkan di DOKU Back Office:</strong><br>
+          <code>{{ request.host_url.rstrip('/') }}/api/doku/webhook</code>
+        </div>
+
+        <button type="submit" class="btn btn-primary">{{ lucide_icon('save', 16) }} Simpan Semua Pengaturan</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('key-round', 18) }} Uji Pembentukan Digest &amp; Signature DOKU</h3>
+          <button type="button" class="btn btn-outline btn-sm" onclick="runDokuSignatureTest()">Test Generate Signature</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Memverifikasi pembuatan header <code>Digest</code> (Base64 SHA-256) dan <code>Signature: HMACSHA256=...</code> sesuai spesifikasi resmi DOKU.</p>
+        <pre id="doku-test-output" class="json-box">Klik "Test Generate Signature" untuk melihat hasil header kriptografi DOKU...</pre>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

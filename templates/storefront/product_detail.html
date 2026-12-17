@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% from 'components/product_card.html' import render_product_card %}
+{% from 'components/icons.html' import lucide_icon, star_rating %}
+{% block title %}{{ product.name }} — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container page-shell">
+  <div class="breadcrumb-bar">
+    <a href="{{ url_for('storefront.home') }}">Beranda</a> /
+    <a href="{{ url_for('storefront.catalog', kategori=product.category_slug) }}">{{ product.category_name }}</a> /
+    <strong>{{ product.name }}</strong>
+  </div>
+
+  <div class="detail-grid">
+    <div class="card gallery-card">
+      <div class="gallery-main">
+        <img id="main-product-img" src="{{ images[0].image_url if images else product.image_url }}" alt="{{ product.name }}">
+      </div>
+      {% if images|length > 1 %}
+        <div class="gallery-thumbs">
+          {% for img in images %}
+            <button type="button" class="thumb-btn {% if loop.first %}active{% endif %}" onclick="switchImage('{{ img.image_url }}', this)">
+              <img src="{{ img.image_url }}" alt="{{ img.alt_text }}">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <span class="badge badge-brand">{{ product.category_name }}</span>
+        {% if product.is_flash_sale %}<span class="badge badge-red">{{ lucide_icon('zap', 12) }} Flash Sale</span>{% endif %}
+        <span class="badge badge-slate">SKU: <span id="detail-sku">{{ product.sku }}</span></span>
+      </div>
+
+      <h1 class="page-title" style="margin-bottom:8px;">{{ product.name }}</h1>
+      <div class="detail-meta">
+        <span style="display:inline-flex;align-items:center;gap:4px;"><strong class="star-accent" style="display:inline-flex;align-items:center;gap:4px;">{{ lucide_icon('star', 14, '', true) }} {{ '%.1f'|format(product.rating_avg) }}</strong> ({{ product.review_count }} ulasan)</span>
+        <span>•</span>
+        <span>Terjual <strong>{{ product.sold_count }}</strong></span>
+        <span>•</span>
+        <span>Berat {{ product.weight_grams }}g</span>
+      </div>
+
+      <div class="price-panel" style="margin-bottom:18px;">
+        <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;">
+          <span id="detail-price" style="font-size:28px;font-weight:800;color:var(--ink);">{{ product.price|rupiah }}</span>
+          {% if product.compare_at_price and product.compare_at_price > product.price %}
+            <span style="font-size:15px;color:var(--muted);text-decoration:line-through;">{{ product.compare_at_price|rupiah }}</span>
+            {% set disc = ((product.compare_at_price - product.price) * 100 / product.compare_at_price)|round|int %}
+            <span class="badge badge-red">Hemat {{ disc }}%</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <p class="detail-summary">{{ product.short_desc }}</p>
+
+      {% if variants %}
+        <div class="form-group">
+          <label class="form-label">Pilih {{ variants[0].variant_name }}:</label>
+          <div class="variant-chips" id="variant-chips">
+            {% for v in variants %}
+              <button type="button"
+                      class="variant-chip {% if loop.first %}active{% endif %}"
+                      data-id="{{ v.id }}"
+                      data-price="{{ product.price + v.price_diff }}"
+                      data-stock="{{ v.stock }}"
+                      data-sku="{{ v.sku }}"
+                      onclick="selectVariant(this)"
+                      {% if v.stock <= 0 %}disabled{% endif %}>
+                {{ v.variant_value }}
+                {% if v.price_diff > 0 %}(+{{ v.price_diff|rupiah }}){% endif %}
+                {% if v.stock <= 0 %}[Habis]{% endif %}
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="form-group qty-row">
+        <div>
+          <label class="form-label">Jumlah:</label>
+          <div class="qty-stepper">
+            <button type="button" onclick="changeDetailQty(-1)">-</button>
+            <input type="number" id="detail-qty" value="1" min="1" max="{{ product.stock }}">
+            <button type="button" onclick="changeDetailQty(1)">+</button>
+          </div>
+        </div>
+        <div class="muted stock-note">
+          Stok tersisa: <strong id="detail-stock" style="color:var(--ink);">{{ variants[0].stock if variants else product.stock }}</strong> unit
+        </div>
+      </div>
+
+      <div class="detail-actions">
+        <button type="button" class="btn btn-primary btn-lg" style="flex:1;" onclick="addDetailToCart(true)">{{ lucide_icon('shopping-cart', 17) }} Tambah ke Keranjang</button>
+        <button type="button" class="btn btn-outline btn-lg" onclick="buyNowDetail()">Beli Langsung (DOKU)</button>
+        <button type="button" class="btn btn-outline btn-lg" onclick="toggleWishlist({{ product.id }}, this)">
+          {{ lucide_icon('heart', 16, '', is_wishlisted) }}
+        </button>
+      </div>
+
+      <div class="soft-panel">
+        <div class="panel-heading">
+          <strong style="font-size:13.5px;display:inline-flex;align-items:center;gap:6px;">{{ lucide_icon('truck', 15) }} Estimasi Ongkir ({{ store_settings.store_origin_city }})</strong>
+          <select id="est-province" class="form-control select-compact" onchange="estimateDetailShipping()">
+            {% for prov in provinces %}
+              <option value="{{ prov.name }}" {% if prov.name == 'Jawa Barat' %}selected{% endif %}>{{ prov.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div id="est-shipping-list" class="shipping-estimate-list">
+          {% for r in sample_rates %}
+            <div class="estimate-row">
+              <span>{{ r.code }} {{ r.service }} ({{ r.etd }})</span>
+              <strong>{{ 'GRATIS' if r.cost == 0 else r.cost|rupiah }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Description & Specs + Reviews -->
+  <div class="grid-2" style="margin-top:12px;align-items:start;">
+    <div class="card">
+      <h3 class="card-heading">Deskripsi Produk</h3>
+      <div class="detail-description">{{ product.description }}</div>
+
+      {% if specs %}
+        <h3 class="card-heading" style="margin:22px 0 10px;">Spesifikasi Teknis</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <tbody>
+              {% for k, v in specs.items() %}
+                <tr>
+                  <th style="width:38%;">{{ k }}</th>
+                  <td>{{ v }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3 class="card-heading">Ulasan Pembeli ({{ reviews|length }})</h3>
+      {% if reviews %}
+        <div class="stack-sm" style="margin-bottom:20px;">
+          {% for r in reviews %}
+            <div class="review-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>{{ r.reviewer_name }} {% if r.is_verified %}<span class="badge badge-green">Terverifikasi</span>{% endif %}</strong>
+                {{ star_rating(r.rating, 14) }}
+              </div>
+              <p class="review-comment">{{ r.comment }}</p>
+              <small class="muted">{{ r.created_at }}</small>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted" style="font-size:14px;">Belum ada ulasan. Jadilah pembeli pertama yang memberi ulasan.</p>
+      {% endif %}
+
+      <form id="review-form" onsubmit="submitProductReview(event)" style="border-top:1.5px dashed var(--border);padding-top:16px;">
+        <h4 class="card-heading" style="margin-bottom:10px;">Tulis Ulasan Anda</h4>
+        {% if not current_user %}
+          <div class="form-group">
+            <input type="text" id="rev-name" class="form-control" placeholder="Nama Anda" required>
+          </div>
+        {% endif %}
+        <div class="form-group">
+          <select id="rev-rating" class="form-control">
+            <option value="5">5 Bintang - Sangat Memuaskan</option>
+            <option value="4">4 Bintang - Bagus</option>
+            <option value="3">3 Bintang - Cukup</option>
+            <option value="2">2 Bintang - Kurang</option>
+            <option value="1">1 Bintang - Kecewa</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <textarea id="rev-comment" rows="3" class="form-control" placeholder="Tulis ulasan Anda" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-outline btn-block">Kirim Ulasan</button>
+      </form>
+    </div>
+  </div>
+
+  {% if related %}
+    <section class="section">
+      <h2 class="section-title" style="margin-bottom:16px;">Produk Terkait Lainnya</h2>
+      <div class="product-grid">
+        {% for rp in related %}
+          {{ render_product_card(rp, wishlist_ids) }}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+
+<!-- Sticky Mobile Quick Buy Bar -->
+<div class="mobile-buy-bar no-print">
+  <button type="button" class="btn btn-outline btn-sm" onclick="toggleWishlist({{ product.id }}, this)" aria-label="Simpan ke Wishlist" style="width:40px;height:40px;padding:0;">
+    {{ lucide_icon('heart', 16, '', is_wishlisted) }}
+  </button>
+  <button type="button" class="btn btn-outline btn-sm" style="flex:1;height:40px;" onclick="addDetailToCart(true)">+ Keranjang</button>
+  <button type="button" class="btn btn-primary btn-sm" style="flex:1;height:40px;" onclick="buyNowDetail()">Beli via DOKU</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const basePrice = {{ product.price }};
+  let selectedVariantId = {{ variants[0].id if variants else 'null' }};
+
+  function switchImage(url, btn) {
+    document.getElementById("main-product-img").src = url;
+    document.querySelectorAll(".thumb-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  function selectVariant(btn) {
+    document.querySelectorAll(".variant-chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedVariantId = parseInt(btn.dataset.id, 10);
+    document.getElementById("detail-price").textContent = formatRupiah(btn.dataset.price);
+    document.getElementById("detail-stock").textContent = btn.dataset.stock;
+    document.getElementById("detail-sku").textContent = btn.dataset.sku;
+    document.getElementById("detail-qty").max = btn.dataset.stock;
+  }
+
+  function changeDetailQty(delta) {
+    const inp = document.getElementById("detail-qty");
+    const max = parseInt(inp.max || "99", 10);
+    inp.value = Math.max(1, Math.min(max, (parseInt(inp.value || "1", 10) + delta)));
+  }
+
+  async function addDetailToCart(openDrawer) {
+    const qty = parseInt(document.getElementById("detail-qty").value || "1", 10);
+    return await addToCart({{ product.id }}, selectedVariantId, qty, openDrawer);
+  }
+
+  async function buyNowDetail() {
+    const ok = await addDetailToCart(false);
+    if (ok) window.location.href = "/checkout";
+  }
+
+  async function estimateDetailShipping() {
+    const prov = document.getElementById("est-province").value;
+    const res = await fetch(`/api/shipping/rates?province=${encodeURIComponent(prov)}&weight={{ product.weight_grams }}&subtotal=${basePrice}`);
+    const data = await res.json();
+    if (data.ok) {
+      document.getElementById("est-shipping-list").innerHTML = data.options.slice(0, 4).map(r => `
+        <div class="estimate-row">
+          <span>${r.code} ${r.service} (${r.etd})</span>
+          <strong>${r.cost_formatted}</strong>
+        </div>`).join("");
+    }
+  }
+
+  async function submitProductReview(e) {
+    e.preventDefault();
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const body = {
+      product_id: {{ product.id }},
+      rating: document.getElementById("rev-rating").value,
+      comment: document.getElementById("rev-comment").value,
+      reviewer_name: document.getElementById("rev-name")?.value || ""
+    };
+    const res = await fetch("/api/reviews", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      showToast(data.message, "success");
+      setTimeout(() => window.location.reload(), 800);
+    } else {
+      showToast(data.error || "Gagal mengirim ulasan", "error");
+    }
+  }
+</script>
+{% endblock %}

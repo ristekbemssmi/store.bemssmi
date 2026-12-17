@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}DOKU Checkout Simulator | {{ order.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:28px 20px 54px;max-width:960px;">
+  <div class="alert alert-warning" style="margin-bottom:18px;">
+    <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">{{ lucide_icon('flask', 16) }} <strong>DOKU Checkout Simulator Mode</strong> — simulasi pembayaran lokal dengan webhook <code>HMACSHA256</code>.</span>
+  </div>
+
+  <div class="checkout-grid" style="padding-top:0;">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:2px dashed rgba(35,48,61,0.22);margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="background:var(--ocean-shadow);color:var(--parchment);border:2px solid var(--border-ink);font-family:var(--font-heading);font-weight:700;font-size:15px;padding:8px 14px;border-radius:8px;">DOKU</div>
+          <div>
+            <div style="font-family:var(--font-heading);font-weight:700;font-size:16px;color:var(--ink);">{{ store_settings.store_name }}</div>
+            <div style="font-size:12px;color:var(--muted);">Client-Id: <code>{{ creds.client_id }}</code></div>
+          </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div class="info-label">Total bayar</div>
+          <div style="font-size:22px;font-weight:800;color:var(--ink);white-space:nowrap;">{{ order.total_amount|rupiah }}</div>
+        </div>
+      </div>
+
+      <h3 class="card-heading" style="margin:0 0 12px;">Pilih Kanal Pembayaran</h3>
+      <form method="POST" action="{{ url_for('doku_sim.simulator_action', invoice_number=order.invoice_number) }}" id="doku-sim-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div style="display:grid;gap:10px;margin-bottom:20px;">
+          <label class="radio-card selected" onclick="selectSimChannel('QRIS')">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="radio" name="payment_method" value="QRIS" checked>
+              <div>
+                <strong>QRIS (Instan Semua E-Wallet &amp; Mobile Banking)</strong>
+                <div style="font-size:12px;color:var(--muted);">GoPay, OVO, DANA, ShopeePay, BCA Mobile, Livin', BRImo</div>
+              </div>
+            </div>
+            <span class="badge badge-brand">Instan</span>
+          </label>
+
+          {% for code, va in va_numbers.items() %}
+            <label class="radio-card" onclick="selectSimChannel('{{ code }}')">
+              <div style="display:flex;gap:10px;align-items:center;">
+                <input type="radio" name="payment_method" value="{{ code }}">
+                <div>
+                  <strong>{{ code.replace('VIRTUAL_ACCOUNT_', 'Virtual Account ').replace('ONLINE_TO_OFFLINE_ALFA', 'Alfamart / Gerai Retail') }}</strong>
+                  <div style="font-size:12.5px;color:var(--muted);">Nomor Bayar: <code>{{ va }}</code></div>
+                </div>
+              </div>
+              <span class="badge badge-slate">VA / Kode</span>
+            </label>
+          {% endfor %}
+
+          <label class="radio-card" onclick="selectSimChannel('EMONEY_OVO')">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="radio" name="payment_method" value="EMONEY_OVO">
+              <div>
+                <strong>OVO / DANA / ShopeePay E-Wallet</strong>
+                <div style="font-size:12px;color:var(--muted);">Notifikasi langsung ke aplikasi dompet digital</div>
+              </div>
+            </div>
+          </label>
+
+          <label class="radio-card" onclick="selectSimChannel('CREDIT_CARD')">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <input type="radio" name="payment_method" value="CREDIT_CARD">
+              <div>
+                <strong>Kartu Kredit / Debit (Visa / Mastercard)</strong>
+                <div style="font-size:12px;color:var(--muted);">3D Secure Sandbox Verification</div>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div id="qris-preview-box" class="soft-panel" style="text-align:center;margin-bottom:16px;">
+          <div style="font-family:var(--font-heading);font-weight:700;margin-bottom:8px;color:var(--ink);">Scan QRIS Pembayaran DOKU</div>
+          <img src="{{ url_for('doku_sim.simulator_qris_png', invoice_number=order.invoice_number) }}" alt="QRIS {{ order.invoice_number }}" style="width:190px;height:190px;margin:0 auto 10px;border-radius:10px;border:2px solid var(--border-ink);background:#ffffff;padding:6px;">
+          <div style="font-size:12px;color:var(--muted);">NMID: ID102003004050 • {{ store_settings.store_name }}</div>
+        </div>
+
+        {% if order.status == 'pending_payment' %}
+          <div style="display:grid;gap:10px;">
+            <button type="submit" name="action_status" value="SUCCESS" class="btn btn-primary btn-lg btn-block" id="btn-sim-pay">
+              {{ lucide_icon('check-circle', 18) }} Simulasikan Pembayaran Berhasil
+            </button>
+            <div class="grid-2">
+              <button type="submit" name="action_status" value="FAILED" class="btn btn-outline btn-block" style="color:var(--danger);">
+                {{ lucide_icon('x', 16) }} Simulasikan Gagal
+              </button>
+              <button type="submit" name="action_status" value="EXPIRED" class="btn btn-outline btn-block">
+                {{ lucide_icon('clock', 16) }} Simulasikan Kedaluwarsa
+              </button>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('storefront.payment_status_page', invoice_number=order.invoice_number) }}" class="btn btn-primary btn-block">Lihat Status Pembayaran ({{ order.status|upper }})</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <aside style="display:grid;gap:16px;">
+      <div class="card">
+        <h3 class="card-heading">Rincian Tagihan</h3>
+        <div class="summary-row"><span>Invoice</span><strong>{{ order.invoice_number }}</strong></div>
+        <div class="summary-row"><span>Pembeli</span><strong>{{ order.customer_name }}</strong></div>
+        <div class="summary-row"><span>Batas Waktu</span><strong>{{ doku_tx.expired_at if doku_tx else '-' }}</strong></div>
+        <div class="summary-row summary-total"><span>Total</span><span style="color:var(--ink);">{{ order.total_amount|rupiah }}</span></div>
+      </div>
+
+      <div class="card">
+        <h4 class="card-heading" style="font-size:15px;">{{ lucide_icon('key-round', 16) }} Cryptographic Headers (DOKU Checkout v1)</h4>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Header SHA-256 Digest &amp; HMAC-SHA256 yang dibuat sistem saat menginisiasi pembayaran:</p>
+        <pre class="code-pre-box">{{ req_headers|tojson(indent=2) }}</pre>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function selectSimChannel(channel) {
+    const qrisBox = document.getElementById("qris-preview-box");
+    if (qrisBox) qrisBox.style.display = channel === "QRIS" ? "block" : "none";
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" fill="none">
+  <defs>
+    <linearGradient id="coastA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#45887c" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#225b6e" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="coastB" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c7d78" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#1b4f69" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="shallow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#26799b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#134e77" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle Sea Depth Contour Bands (Ocean Floor) -->
+  <path d="M -60 210 C 190 150, 330 290, 540 210 C 740 135, 920 265, 1140 195 C 1380 120, 1620 245, 1980 165" stroke="#082f4e" stroke-opacity="0.35" stroke-width="2" fill="none"/>
+  <path d="M -60 880 C 210 810, 420 940, 690 855 C 940 775, 1180 915, 1460 830 C 1690 760, 1840 850, 1980 805" stroke="#082f4e" stroke-opacity="0.32" stroke-width="2" fill="none"/>
+
+  <!-- Cartographic Latitude / Longitude Dashed Arcs -->
+  <g stroke="#f4e4bc" stroke-opacity="0.13" stroke-width="1.4" stroke-dasharray="5 9">
+    <path d="M -120 240 Q 960 110 2040 260"/>
+    <path d="M -120 560 Q 960 440 2040 580"/>
+    <path d="M -120 890 Q 960 770 2040 910"/>
+    <path d="M 380 -60 Q 290 540 420 1140"/>
+    <path d="M 960 -60 Q 920 540 980 1140"/>
+    <path d="M 1540 -60 Q 1630 540 1500 1140"/>
+  </g>
+
+  <!-- Subtle Compass Rose & Rhumb Lines (Left Ocean) -->
+  <g transform="translate(270 670)" stroke="#f4e4bc" stroke-opacity="0.12" stroke-width="1.2">
+    <circle cx="0" cy="0" r="118" stroke-dasharray="3 7"/>
+    <circle cx="0" cy="0" r="72"/>
+    <circle cx="0" cy="0" r="24"/>
+    <line x1="-220" y1="0" x2="220" y2="0"/>
+    <line x1="0" y1="-220" x2="0" y2="220"/>
+    <line x1="-155" y1="-155" x2="155" y2="155"/>
+    <line x1="155" y1="-155" x2="-155" y2="155"/>
+    <polygon points="0,-54 9,-12 0,-22 -9,-12" fill="#f4e4bc" fill-opacity="0.11" stroke="none"/>
+    <polygon points="0,54 9,12 0,22 -9,12" fill="#f4e4bc" fill-opacity="0.08" stroke="none"/>
+    <polygon points="-54,0 -12,9 -22,0 -12,-9" fill="#f4e4bc" fill-opacity="0.08" stroke="none"/>
+    <polygon points="54,0 12,9 22,0 12,-9" fill="#f4e4bc" fill-opacity="0.08" stroke="none"/>
+  </g>
+
+  <!-- Subtle Compass Rose & Rhumb Lines (Upper-Right Ocean) -->
+  <g transform="translate(1580 310)" stroke="#f4e4bc" stroke-opacity="0.11" stroke-width="1.1">
+    <circle cx="0" cy="0" r="135" stroke-dasharray="4 8"/>
+    <circle cx="0" cy="0" r="82"/>
+    <line x1="-240" y1="0" x2="240" y2="0"/>
+    <line x1="0" y1="-240" x2="0" y2="240"/>
+    <line x1="-170" y1="-170" x2="170" y2="170"/>
+    <line x1="170" y1="-170" x2="-170" y2="170"/>
+  </g>
+
+  <!-- Top-Left Archipelago & Bathymetric Contours (matched to oprec.bemssmi.com) -->
+  <g>
+    <!-- Outer bathymetric shelves -->
+    <path d="M -40 -40 L 660 -40 C 655 35, 620 95, 550 125 C 480 155, 455 195, 495 250 C 530 300, 495 365, 420 390 C 335 420, 295 365, 230 385 C 155 410, 125 495, 35 510 L -40 520 Z" fill="url(#shallow)" stroke="#082e4c" stroke-opacity="0.45" stroke-width="2"/>
+    <path d="M -40 -40 L 580 -40 C 565 25, 535 72, 470 98 C 405 125, 392 175, 425 225 C 452 268, 415 322, 355 342 C 285 366, 245 318, 185 335 C 122 354, 92 435, 18 448 L -40 455 Z" fill="none" stroke="#082e4c" stroke-opacity="0.48" stroke-width="1.8"/>
+    <!-- Landmass -->
+    <path d="M -40 -40 L 495 -40 C 482 18, 445 55, 388 78 C 332 100, 326 150, 352 195 C 374 232, 342 276, 286 292 C 228 308, 195 268, 145 282 C 95 296, 66 368, 8 380 L -40 386 Z" fill="url(#coastA)" stroke="#072844" stroke-opacity="0.65" stroke-width="2.4"/>
+    <!-- Inner elevation contour -->
+    <path d="M -20 -20 L 340 -20 C 326 18, 288 45, 246 66 C 206 86, 212 132, 232 165 C 244 185, 214 215, 172 222 C 125 230, 96 196, 56 208 C 18 220, 4 270, -20 280 Z" fill="#4f9482" fill-opacity="0.22" stroke="#072844" stroke-opacity="0.42" stroke-width="1.6"/>
+    <!-- Detached islet -->
+    <path d="M 380 432 C 412 418, 456 428, 466 456 C 476 485, 444 510, 405 504 C 368 498, 352 446, 380 432 Z" fill="url(#coastA)" stroke="#072844" stroke-opacity="0.6" stroke-width="2"/>
+    <path d="M 364 416 C 408 396, 474 412, 488 454 C 502 496, 456 530, 398 522 C 345 514, 326 436, 364 416 Z" fill="none" stroke="#082e4c" stroke-opacity="0.42" stroke-width="1.6"/>
+  </g>
+
+  <!-- Top-Right Peninsula & Reefs -->
+  <g>
+    <path d="M 1960 -40 L 1440 -40 C 1465 30, 1525 65, 1605 88 C 1678 110, 1720 175, 1785 215 C 1848 254, 1910 232, 1960 272 Z" fill="url(#shallow)" stroke="#082e4c" stroke-opacity="0.42" stroke-width="2"/>
+    <path d="M 1960 -40 L 1540 -40 C 1560 15, 1612 44, 1676 62 C 1742 82, 1775 138, 1832 172 C 1882 202, 1925 186, 1960 218 Z" fill="url(#coastB)" stroke="#072844" stroke-opacity="0.62" stroke-width="2.2"/>
+    <path d="M 1960 -20 L 1660 -20 C 1682 14, 1725 32, 1776 48 C 1824 64, 1845 104, 1888 128 C 1922 146, 1945 138, 1960 152 Z" fill="#4f9482" fill-opacity="0.2" stroke="#072844" stroke-opacity="0.38" stroke-width="1.5"/>
+  </g>
+
+  <!-- Bottom-Right Coastal Mainland & Lagoon (matched to oprec.bemssmi.com) -->
+  <g>
+    <!-- Bathymetric contours -->
+    <path d="M 1960 515 C 1865 545, 1795 615, 1735 675 C 1675 735, 1555 735, 1495 805 C 1435 875, 1475 955, 1395 1015 C 1340 1056, 1255 1070, 1185 1120 L 1960 1120 Z" fill="url(#shallow)" stroke="#082e4c" stroke-opacity="0.45" stroke-width="2"/>
+    <path d="M 1960 578 C 1878 608, 1825 668, 1772 720 C 1716 774, 1608 776, 1555 838 C 1502 900, 1536 972, 1466 1026 C 1416 1064, 1342 1076, 1278 1120" fill="none" stroke="#082e4c" stroke-opacity="0.48" stroke-width="1.8"/>
+    <!-- Landmass -->
+    <path d="M 1960 645 C 1892 672, 1848 728, 1802 775 C 1752 824, 1662 826, 1615 882 C 1568 938, 1598 1002, 1538 1048 C 1496 1080, 1436 1090, 1385 1120 L 1960 1120 Z" fill="url(#coastB)" stroke="#072844" stroke-opacity="0.65" stroke-width="2.4"/>
+    <!-- Inner contour -->
+    <path d="M 1960 735 C 1906 756, 1875 802, 1838 842 C 1796 886, 1726 888, 1686 935 C 1648 980, 1672 1032, 1622 1068 C 1592 1090, 1546 1100, 1508 1120" fill="#4f9482" fill-opacity="0.22" stroke="#072844" stroke-opacity="0.42" stroke-width="1.6"/>
+  </g>
+
+  <!-- Bottom-Left Shoal & Island -->
+  <g>
+    <path d="M -40 855 C 45 848, 120 885, 175 942 C 228 996, 305 998, 362 1055 C 385 1078, 398 1100, 405 1120 L -40 1120 Z" fill="url(#shallow)" stroke="#082e4c" stroke-opacity="0.42" stroke-width="2"/>
+    <path d="M -40 925 C 30 920, 92 952, 136 998 C 178 1042, 240 1045, 286 1092 C 298 1104, 305 1112, 312 1120 L -40 1120 Z" fill="url(#coastA)" stroke="#072844" stroke-opacity="0.6" stroke-width="2.2"/>
+  </g>
+
+  <!-- Subtle Dashed Navigation Route Across Open Water -->
+  <path d="M 480 475 C 660 440, 820 515, 1020 485 C 1220 455, 1390 360, 1545 330" stroke="#e3c98c" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="9 9"/>
+  <g transform="translate(1545 330)" stroke="#e64b39" stroke-opacity="0.28" stroke-width="2.5" stroke-linecap="round">
+    <line x1="-7" y1="-7" x2="7" y2="7"/>
+    <line x1="7" y1="-7" x2="-7" y2="7"/>
+  </g>
+</svg>

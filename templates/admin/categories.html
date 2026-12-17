@@ -1,0 +1,100 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Kategori Produk — Admin{% endblock %}
+{% block page_title %}Manajemen Kategori Produk{% endblock %}
+
+{% block admin_content %}
+<div class="grid-2" style="align-items:start;">
+  <div class="panel">
+    <div class="panel-head"><h3>Daftar Kategori</h3></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Urutan</th><th>Nama Kategori</th><th>Slug</th><th>Produk</th><th>Aksi</th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+            <tr>
+              <td>{{ c.sort_order }}</td>
+              <td><strong>{{ c.name }}</strong><div style="font-size:12px;color:#64748b;">{{ c.description }}</div></td>
+              <td><code>{{ c.slug }}</code></td>
+              <td>{{ c.product_count }}</td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-sm"
+                          onclick="editCategory({{ c.id }}, '{{ c.name|e }}', '{{ c.slug|e }}', '{{ c.icon|e }}', '{{ c.description|e }}', {{ c.sort_order }})">Edit</button>
+                  <form method="POST" onsubmit="return confirm('Hapus kategori ini?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="category_id" value="{{ c.id }}">
+                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h3 id="cat-form-title">+ Tambah / Edit Kategori</h3></div>
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" id="cat-id" name="category_id" value="">
+      <div class="form-group">
+        <label class="form-label">Nama Kategori *</label>
+        <input type="text" id="cat-name" name="name" class="form-control" required placeholder="Contoh: Merchandise Wisuda">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Slug URL</label>
+          <input type="text" id="cat-slug" name="slug" class="form-control" placeholder="otomatis-dari-nama">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Urutan Tampil</label>
+          <input type="number" id="cat-sort" name="sort_order" class="form-control" value="10">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Icon Key</label>
+        <select id="cat-icon" name="icon" class="form-control">
+          <option value="shirt">Apparel (shirt)</option>
+          <option value="badge">Aksesoris (badge)</option>
+          <option value="bag">Tas (bag)</option>
+          <option value="laptop">Gadget (laptop)</option>
+          <option value="book">Buku (book)</option>
+          <option value="ticket">Tiket Event (ticket)</option>
+          <option value="box">Umum (box)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deskripsi Singkat</label>
+        <textarea id="cat-desc" name="description" rows="2" class="form-control"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary">Simpan Kategori</button>
+        <button type="button" class="btn btn-outline" onclick="resetCatForm()">Reset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function editCategory(id, name, slug, icon, desc, sort) {
+  document.getElementById("cat-form-title").textContent = "Edit Kategori #" + id;
+  document.getElementById("cat-id").value = id;
+  document.getElementById("cat-name").value = name;
+  document.getElementById("cat-slug").value = slug;
+  document.getElementById("cat-icon").value = icon;
+  document.getElementById("cat-desc").value = desc;
+  document.getElementById("cat-sort").value = sort;
+}
+function resetCatForm() {
+  document.getElementById("cat-form-title").textContent = "+ Tambah / Edit Kategori";
+  document.getElementById("cat-id").value = "";
+  document.getElementById("cat-name").value = "";
+  document.getElementById("cat-slug").value = "";
+  document.getElementById("cat-desc").value = "";
+}
+</script>
+{% endblock %}

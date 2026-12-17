@@ -1,0 +1,53 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon, star_rating %}
+{% block title %}Pelanggan &amp; Ulasan — Admin{% endblock %}
+{% block page_title %}Data Pelanggan &amp; Moderasi Ulasan{% endblock %}
+
+{% block admin_content %}
+<div class="panel">
+  <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('users', 18) }} Daftar Pengguna &amp; Pelanggan</h3></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Nama</th><th>Email / Telepon</th><th>Peran</th><th>Total Pesanan</th><th>Total Belanja</th><th>Terdaftar</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.name }}</strong></td>
+            <td>{{ u.email }}<div style="font-size:12px;color:#64748b;">{{ u.phone }}</div></td>
+            <td><span class="badge {% if u.role == 'admin' %}badge-blue{% else %}badge-slate{% endif %}">{{ u.role|upper }}</span></td>
+            <td>{{ u.order_count }} order</td>
+            <td><strong>{{ u.total_spent|rupiah }}</strong></td>
+            <td>{{ u.created_at }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('message-square', 18) }} Moderasi Ulasan Produk</h3></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Produk</th><th>Pembeli</th><th>Rating</th><th>Ulasan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for r in reviews %}
+          <tr>
+            <td><a href="{{ url_for('storefront.product_detail', slug=r.product_slug) }}" target="_blank" style="font-weight:700;color:#0f766e;">{{ r.product_name }}</a></td>
+            <td>{{ r.reviewer_name }}</td>
+            <td>{{ star_rating(r.rating, 14) }}</td>
+            <td style="max-width:340px;">{{ r.comment }}</td>
+            <td><span class="badge {% if r.is_visible %}badge-green{% else %}badge-red{% endif %}">{{ 'Tampil' if r.is_visible else 'Disembunyikan' }}</span></td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.toggle_review', review_id=r.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-outline btn-sm">{{ 'Sembunyikan' if r.is_visible else 'Tampilkan' }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

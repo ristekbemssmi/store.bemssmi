@@ -1,0 +1,163 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@layer base {
+  .cb,
+  .bem-hero-root {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    font-feature-settings: normal;
+  }
+
+  .cb *,
+  .cb *::before,
+  .cb *::after,
+  .bem-hero-root *,
+  .bem-hero-root *::before,
+  .bem-hero-root *::after {
+    box-sizing: border-box;
+    border-style: solid;
+    border-width: 0;
+  }
+
+  .cb h1, .cb h2, .cb h3, .cb h4, .cb p, .cb figure, .cb blockquote, .cb dl, .cb dd,
+  .bem-hero-root h1, .bem-hero-root h2, .bem-hero-root h3, .bem-hero-root p {
+    margin: 0;
+  }
+
+  .cb ol, .cb ul,
+  .bem-hero-root ol, .bem-hero-root ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cb fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .cb button, .cb input, .cb select, .cb textarea,
+  .bem-hero-root button, .bem-hero-root input {
+    font-family: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cb button,
+  .bem-hero-root button {
+    background-color: transparent;
+    background-image: none;
+  }
+
+  .cb a,
+  .bem-hero-root a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  .cb table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  .cb img, .cb svg,
+  .bem-hero-root img, .bem-hero-root svg {
+    display: block;
+  }
+}
+
+/* Nautical Parchment Hero Helpers (scoped to storefront hero only) */
+.bem-hero-root {
+  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.bem-hero-root .poster-title {
+  font-family: "Lilita One", cursive;
+  font-weight: 400;
+  color: #f4e4bc;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px #082f52;
+  text-shadow: 0 4px #04192e, 4px 6px #04192e;
+}
+
+.bem-hero-root .poster-title-accent {
+  font-family: "Lilita One", cursive;
+  font-weight: 400;
+  color: #e64b39;
+  letter-spacing: 0.04em;
+  line-height: 1.12;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #f4e4bc;
+  text-shadow: 0 3px #082f52, 3px 5px #082f52;
+}
+
+@media (min-width: 640px) {
+  .bem-hero-root .poster-title {
+    -webkit-text-stroke: 7px #082f52;
+    text-shadow: 0 5px #04192e, 5px 8px #04192e;
+  }
+  .bem-hero-root .poster-title-accent {
+    -webkit-text-stroke: 6px #f4e4bc;
+    text-shadow: 0 4px #082f52, 4px 7px #082f52;
+  }
+}
+
+.bem-hero-root .parchment-surface {
+  position: relative;
+  background-color: #f4e4bc;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255, 251, 238, 0.45) 0%, transparent 55%),
+    radial-gradient(circle at 85% 80%, rgba(199, 154, 85, 0.22) 0%, transparent 60%);
+  color: #23303d;
+  border: 2.5px solid #23303d;
+  box-shadow: 5px 6px 0 #082f52;
+}
+
+.bem-hero-root .tape-strip {
+  position: absolute;
+  width: 52px;
+  height: 14px;
+  background: linear-gradient(90deg, rgba(63, 138, 60, 0.85), rgba(84, 158, 78, 0.9));
+  border: 1.5px solid rgba(35, 48, 61, 0.45);
+  box-shadow: 0 2px 0 rgba(8, 47, 82, 0.35);
+  pointer-events: none;
+}
+
+.bem-hero-root .btn-treasure {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  font-family: "Fredoka", sans-serif;
+  font-weight: 700;
+  border-radius: 12px;
+  border: 2.5px solid #23303d;
+  box-shadow: 0 4px 0 #23303d;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bem-hero-root .btn-treasure:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #23303d;
+}
+
+.bem-hero-root .btn-treasure:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #23303d;
+}

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Daftar Akun — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:42px 20px;max-width:480px;">
+  <div class="card">
+    <h1 class="page-title" style="margin:0 0 8px;font-size:24px;">Buat Akun Baru</h1>
+    <p style="margin:0 0 20px;color:var(--muted);font-size:14px;">Buat akun untuk simpan alamat dan pantau status pesanan.</p>
+
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <div class="form-group">
+        <label class="form-label">Nama Lengkap *</label>
+        <input type="text" name="name" class="form-control" required placeholder="Contoh: Andi Pratama">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input type="email" name="email" class="form-control" required placeholder="andi@mahasiswa.id">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nomor WhatsApp</label>
+        <input type="text" name="phone" class="form-control" placeholder="0812xxxxxxxx">
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Kata Sandi *</label>
+          <input type="password" name="password" class="form-control" required minlength="6" placeholder="Min. 6 karakter">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ulangi Kata Sandi *</label>
+          <input type="password" name="confirm_password" class="form-control" required minlength="6" placeholder="Ulangi">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block">Daftar Akun</button>
+    </form>
+
+    <p style="text-align:center;margin:16px 0 0;font-size:14px;color:var(--muted);">
+      Sudah punya akun? <a href="{{ url_for('auth.login') }}" style="color:var(--land-ink);font-weight:700;text-decoration:underline;">Masuk di sini</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

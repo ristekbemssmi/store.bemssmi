@@ -1,0 +1,70 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Log Transaksi &amp; Webhook DOKU — Admin{% endblock %}
+{% block page_title %}Log API Checkout &amp; HTTP Notification Webhook DOKU{% endblock %}
+
+{% block admin_content %}
+<div class="panel">
+  <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('credit-card', 18) }} Riwayat Request &amp; Webhook DOKU Checkout</h3></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice</th>
+          <th>Mode &amp; UUID</th>
+          <th>Request-Id</th>
+          <th>Channel</th>
+          <th>Nominal</th>
+          <th>Signature</th>
+          <th>Status</th>
+          <th>Waktu</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in txs %}
+          <tr>
+            <td><a href="{{ url_for('admin.order_detail', invoice_number=tx.invoice_number) }}" style="font-weight:700;color:#0f766e;">{{ tx.invoice_number }}</a></td>
+            <td><strong>{{ tx.mode|upper }}</strong><div style="font-size:11px;color:#64748b;">{{ tx.doku_uuid }}</div></td>
+            <td><code style="font-size:11.5px;">{{ tx.request_id }}</code></td>
+            <td>{{ tx.payment_method or '-' }}</td>
+            <td><strong>{{ tx.amount|rupiah }}</strong></td>
+            <td>
+              {% if tx.signature_verified %}
+                <span class="badge badge-green">HMACSHA256 Valid</span>
+              {% else %}
+                <span class="badge badge-amber">Menunggu Webhook</span>
+              {% endif %}
+            </td>
+            <td><span class="badge {% if tx.status == 'SUCCESS' %}badge-green{% elif tx.status == 'PENDING' %}badge-amber{% else %}badge-red{% endif %}">{{ tx.status }}</span></td>
+            <td style="font-size:12px;">{{ tx.updated_at }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" style="color:var(--muted);">Belum ada log transaksi DOKU.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h3 style="display:flex;align-items:center;gap:8px;">{{ lucide_icon('shield-check', 18) }} Audit Log Webhook &amp; Keamanan</h3></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Target</th><th>Detail</th></tr></thead>
+      <tbody>
+        {% for a in audits %}
+          <tr>
+            <td style="font-size:12px;">{{ a.created_at }}</td>
+            <td><code>{{ a.actor_type }}</code></td>
+            <td><strong>{{ a.action }}</strong></td>
+            <td>{{ a.target_id }}</td>
+            <td><code style="font-size:11.5px;">{{ a.details_json }}</code></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="color:var(--muted);">Belum ada event audit DOKU tercatat.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

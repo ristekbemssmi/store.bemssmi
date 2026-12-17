@@ -1,0 +1,89 @@
+{% extends 'components/admin_base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Manajemen Produk — Admin{% endblock %}
+{% block page_title %}Manajemen Produk &amp; Inventori{% endblock %}
+
+{% block admin_content %}
+<div class="panel">
+  <div class="panel-head">
+    <form method="GET" action="{{ url_for('admin.products') }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1 1 280px;">
+      <input type="text" name="q" value="{{ q }}" class="form-control" style="flex:1 1 180px;" placeholder="Cari nama atau SKU...">
+      <select name="kategori" class="form-control" style="flex:1 1 150px;">
+        <option value="">Semua Kategori</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if cat_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline">Filter</button>
+    </form>
+
+    <a href="{{ url_for('admin.product_create') }}" class="btn btn-primary">+ Tambah Produk Baru</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Produk</th>
+          <th>Kategori</th>
+          <th>Harga</th>
+          <th>Stok</th>
+          <th>Terjual</th>
+          <th>Label</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:46px;height:46px;border-radius:8px;object-fit:cover;border:1px solid #e2e8f0;">
+                <div>
+                  <strong>{{ p.name }}</strong>
+                  <div style="font-size:12px;color:#64748b;">SKU: <code>{{ p.sku }}</code> • {{ p.variant_count }} varian</div>
+                </div>
+              </div>
+            </td>
+            <td>{{ p.category_name }}</td>
+            <td>
+              <strong>{{ p.price|rupiah }}</strong>
+              {% if p.compare_at_price %}<div style="font-size:11.5px;color:#94a3b8;text-decoration:line-through;">{{ p.compare_at_price|rupiah }}</div>{% endif %}
+            </td>
+            <td><span class="badge {% if p.stock <= 5 %}badge-red{% elif p.stock <= 15 %}badge-amber{% else %}badge-green{% endif %}">{{ p.stock }}</span></td>
+            <td>{{ p.sold_count }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.product_toggle', product_id=p.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="field" value="is_flash_sale">
+                <button type="submit" class="badge {% if p.is_flash_sale %}badge-red{% else %}badge-slate{% endif %}" style="border:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+                  {{ lucide_icon('zap', 12) }} {{ 'Flash ON' if p.is_flash_sale else 'Flash OFF' }}
+                </button>
+              </form>
+            </td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.product_toggle', product_id=p.id) }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="field" value="is_active">
+                <button type="submit" class="badge {% if p.is_active %}badge-green{% else %}badge-slate{% endif %}" style="border:none;cursor:pointer;">
+                  {{ 'Aktif' if p.is_active else 'Nonaktif' }}
+                </button>
+              </form>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <a href="{{ url_for('admin.product_edit', product_id=p.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="POST" action="{{ url_for('admin.product_delete', product_id=p.id) }}" onsubmit="return confirm('Hapus atau arsipkan produk ini?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Lacak Pesanan — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container page-shell page-narrow">
+  <div class="card" style="margin-bottom:22px;">
+    <h1 class="page-title" style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">{{ lucide_icon('truck', 24) }} Lacak Status Pesanan &amp; Pengiriman</h1>
+    <p class="muted" style="margin-bottom:16px;font-size:14px;">Masukkan nomor invoice untuk melacak status pesanan (contoh: <code>INV-SSMI-20261214-1001</code>).</p>
+    <form action="{{ url_for('storefront.track_order') }}" method="GET" class="action-row">
+      <input type="text" name="invoice" value="{{ query_invoice }}" class="form-control track-input" placeholder="Masukkan nomor invoice" required>
+      <button type="submit" class="btn btn-primary">Lacak Pesanan</button>
+    </form>
+  </div>
+
+  {% if order %}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="margin:0;">{{ order.invoice_number }}</h2>
+          <div class="mini-note">Penerima: <strong>{{ order.customer_name }}</strong> • {{ order.shipping_city }}, {{ order.shipping_province }}</div>
+        </div>
+        <a href="{{ url_for('storefront.invoice_page', invoice_number=order.invoice_number) }}" class="btn btn-outline btn-sm">{{ lucide_icon('receipt', 15) }} Lihat Invoice</a>
+      </div>
+
+      {% set order_rank = {'pending_payment': 1, 'paid': 2, 'processing': 3, 'shipped': 4, 'completed': 5}.get(order.status, 0) %}
+      <div class="timeline">
+        <div class="step-node {% if order_rank >= 1 %}done{% endif %}">1. Pesanan Dibuat</div>
+        <div class="step-node {% if order_rank >= 2 %}done{% endif %}">2. Dibayar (DOKU)</div>
+        <div class="step-node {% if order_rank >= 3 %}done{% endif %}">3. Dikemas</div>
+        <div class="step-node {% if order_rank >= 4 %}done{% endif %}">4. Dikirim</div>
+        <div class="step-node {% if order_rank >= 5 %}done{% endif %}">5. Selesai</div>
+      </div>
+
+      <div class="grid-2 soft-panel" style="margin-bottom:16px;">
+        <div>
+          <div class="info-label">Kurir dan nomor resi</div>
+          <div style="font-weight:800;">{{ order.courier_code }} — {{ order.courier_service }}</div>
+          <div>Resi: <code>{{ order.tracking_number or 'Belum diterbitkan' }}</code></div>
+        </div>
+        <div>
+          <div class="info-label">Pembayaran DOKU</div>
+          <div style="font-weight:800;">{{ order.total_amount|rupiah }}</div>
+          <div>Metode: {{ order.payment_channel or order.payment_method_pref }}</div>
+        </div>
+      </div>
+
+      {% if order.status == 'pending_payment' %}
+        <a href="{{ url_for('storefront.payment_status_page', invoice_number=order.invoice_number) }}" class="btn btn-primary">Bayar Sekarang via DOKU</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

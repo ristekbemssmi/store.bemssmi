@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% from 'components/product_card.html' import render_product_card %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Katalog Produk — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container page-shell">
+  <div class="page-heading-row" style="margin-bottom:16px;">
+    <h1 class="page-title">Katalog Produk BEM SSMI</h1>
+    <span class="catalog-count">{{ total_count }} produk tersedia</span>
+  </div>
+
+  <!-- Quick Category Chips -->
+  <div class="cat-pills-strip" role="navigation" aria-label="Kategori Cepat">
+    <a href="{{ url_for('storefront.catalog', q=filters.q, urut=filters.urut) }}" class="cat-pill-chip {% if not filters.kategori and not filters.flash %}active{% endif %}">Semua Produk</a>
+    <a href="{{ url_for('storefront.catalog', flash='1', urut=filters.urut) }}" class="cat-pill-chip {% if filters.flash %}active{% endif %}">{{ lucide_icon('zap', 13) }} Flash Sale</a>
+    {% for cat in categories %}
+      <a href="{{ url_for('storefront.catalog', kategori=cat.slug, urut=filters.urut) }}" class="cat-pill-chip {% if filters.kategori == cat.slug %}active{% endif %}">{{ cat.name }}</a>
+    {% endfor %}
+  </div>
+
+  <!-- Mobile Filter Toggle Bar -->
+  {% set active_filters = (1 if filters.kategori else 0) + (1 if filters.min_harga else 0) + (1 if filters.max_harga else 0) + (1 if filters.flash else 0) + (1 if filters.stok else 0) %}
+  <div class="mobile-filter-bar">
+    <button type="button" id="catalog-filter-toggle" class="btn btn-outline btn-sm" aria-expanded="false" onclick="toggleCatalogFilters()">
+      {{ lucide_icon('sliders', 14) }} Filter {% if active_filters > 0 %}({{ active_filters }}){% endif %}
+    </button>
+    <span class="catalog-count">{{ total_count }} produk</span>
+  </div>
+
+  <div class="catalog-layout">
+    <aside class="filter-panel" id="catalog-filter-panel">
+      <form method="GET" action="{{ url_for('storefront.catalog') }}">
+        <input type="hidden" name="q" value="{{ filters.q }}">
+
+        <div class="filter-group">
+          <h4>Kategori</h4>
+          <div style="display:grid;gap:7px;">
+            <label class="filter-option">
+              <input type="radio" name="kategori" value="" {% if not filters.kategori %}checked{% endif %} onchange="this.form.submit()">
+              <span>Semua Kategori</span>
+            </label>
+            {% for cat in categories %}
+              <label class="filter-option filter-option--between">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  <input type="radio" name="kategori" value="{{ cat.slug }}" {% if filters.kategori == cat.slug %}checked{% endif %} onchange="this.form.submit()">
+                  <span>{{ cat.name }}</span>
+                </span>
+                <span class="mini-note">{{ cat.product_count }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h4>Rentang Harga (Rp)</h4>
+          <div class="grid-2" style="gap:8px;">
+            <input type="number" name="min_harga" class="form-control" placeholder="Min" value="{{ filters.min_harga or '' }}">
+            <input type="number" name="max_harga" class="form-control" placeholder="Maks" value="{{ filters.max_harga or '' }}">
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <h4>Filter Tambahan</h4>
+          <label class="filter-option" style="margin-bottom:8px;">
+            <input type="checkbox" name="flash" value="1" {% if filters.flash %}checked{% endif %}>
+            <span style="display:inline-flex;align-items:center;gap:5px;">{{ lucide_icon('zap', 14) }} Sedang Flash Sale</span>
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" name="stok" value="1" {% if filters.stok %}checked{% endif %}>
+            <span>Stok Tersedia</span>
+          </label>
+        </div>
+
+        <input type="hidden" name="urut" value="{{ filters.urut }}">
+        <div style="display:grid;gap:8px;">
+          <button type="submit" class="btn btn-primary btn-block">Terapkan Filter</button>
+          <a href="{{ url_for('storefront.catalog') }}" class="btn btn-outline btn-block btn-sm">Reset Filter</a>
+        </div>
+      </form>
+    </aside>
+
+    <div>
+      <div class="card catalog-toolbar">
+        <div>
+          <strong style="font-size:15px;">Menampilkan {{ total_count }} produk</strong>
+          {% if filters.q %}
+            <span class="mini-note"> untuk pencarian "<strong>{{ filters.q }}</strong>"</span>
+          {% endif %}
+        </div>
+
+        <form method="GET" action="{{ url_for('storefront.catalog') }}">
+          <input type="hidden" name="q" value="{{ filters.q }}">
+          <input type="hidden" name="kategori" value="{{ filters.kategori }}">
+          {% if filters.min_harga %}<input type="hidden" name="min_harga" value="{{ filters.min_harga }}">{% endif %}
+          {% if filters.max_harga %}<input type="hidden" name="max_harga" value="{{ filters.max_harga }}">{% endif %}
+          {% if filters.flash %}<input type="hidden" name="flash" value="1">{% endif %}
+          {% if filters.stok %}<input type="hidden" name="stok" value="1">{% endif %}
+          <label class="mini-note" style="font-weight:700;color:var(--ink);">Urutkan</label>
+          <select name="urut" class="form-control sort-control" onchange="this.form.submit()">
+            <option value="terlaris" {% if filters.urut == 'terlaris' %}selected{% endif %}>Paling Laris</option>
+            <option value="terbaru" {% if filters.urut == 'terbaru' %}selected{% endif %}>Terbaru</option>
+            <option value="termurah" {% if filters.urut == 'termurah' %}selected{% endif %}>Harga Termurah</option>
+            <option value="termahal" {% if filters.urut == 'termahal' %}selected{% endif %}>Harga Termahal</option>
+            <option value="rating" {% if filters.urut == 'rating' %}selected{% endif %}>Rating Tertinggi</option>
+          </select>
+        </form>
+      </div>
+
+      {% if products %}
+        <div class="product-grid-catalog">
+          {% for p in products %}
+            {{ render_product_card(p, wishlist_ids) }}
+          {% endfor %}
+        </div>
+
+        {% if total_pages > 1 %}
+          <div class="pagination-bar">
+            {% for pg in range(1, total_pages + 1) %}
+              <a href="{{ url_for('storefront.catalog', q=filters.q, kategori=filters.kategori, urut=filters.urut, page=pg) }}"
+                 class="btn btn-sm {% if pg == page %}btn-primary{% else %}btn-outline{% endif %}">{{ pg }}</a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="card empty-state">
+          <div style="display:grid;place-items:center;margin-bottom:10px;color:var(--muted);">{{ lucide_icon('search', 40) }}</div>
+          <h3>Produk Tidak Ditemukan</h3>
+          <p class="muted" style="margin-bottom:18px;">Coba ubah kata kunci pencarian atau reset filter kategori.</p>
+          <a href="{{ url_for('storefront.catalog') }}" class="btn btn-primary">Lihat Semua Produk</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

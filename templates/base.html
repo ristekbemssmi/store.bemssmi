@@ -1,0 +1,238 @@
+{% from 'components/icons.html' import lucide_icon %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-bem-ssmi.svg') }}">
+  <title>{% block title %}{{ store_settings.store_name or 'BEM SSMI Official Store' }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Fredoka:wght@500;600;700&family=Lilita+One&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="pill-header-shell no-print" id="site-header">
+    <div class="pill-navbar">
+      <a href="{{ url_for('storefront.home') }}" class="pill-brand">
+        <span class="pill-brand-logo-wrap">
+          <img src="{{ url_for('static', filename='images/logo-bem-ssmi.svg') }}" alt="Logo BEM SSMI" class="pill-brand-logo">
+        </span>
+        <span class="pill-brand-text">
+          <span class="pill-brand-name">BEM SSMI</span>
+          <span class="pill-brand-sub">Official Store</span>
+        </span>
+      </a>
+
+      <nav class="pill-nav-links" aria-label="Menu Utama">
+        <a href="{{ url_for('storefront.home') }}" class="pill-link {% if request.endpoint == 'storefront.home' %}active{% endif %}">Beranda</a>
+        <a href="{{ url_for('storefront.catalog') }}" class="pill-link {% if request.endpoint == 'storefront.catalog' and not request.args.get('flash') %}active{% endif %}">Katalog</a>
+        <a href="{{ url_for('storefront.catalog', flash='1') }}" class="pill-link {% if request.args.get('flash') == '1' %}active{% endif %}">Flash Sale</a>
+        <a href="{{ url_for('storefront.track_order') }}" class="pill-link {% if request.endpoint == 'storefront.track_order' %}active{% endif %}">Lacak</a>
+        <a href="{{ url_for('storefront.about_page') }}" class="pill-link {% if request.endpoint == 'storefront.about_page' %}active{% endif %}">Tentang</a>
+      </nav>
+
+      <div class="pill-actions">
+        <div class="pill-search-wrap" id="pill-search-wrap">
+          <form class="pill-search-form" action="{{ url_for('storefront.catalog') }}" method="GET">
+            {{ lucide_icon('search', 15) }}
+            <input id="header-search-input" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Cari produk" autocomplete="off" aria-label="Cari produk">
+          </form>
+          <div id="search-dropdown" class="search-dropdown"></div>
+        </div>
+
+        <button type="button" class="pill-action-btn mobile-only-btn" onclick="toggleMobileSearch()" id="mobile-search-btn" aria-label="Cari produk" aria-expanded="false">
+          {{ lucide_icon('search', 16) }}
+        </button>
+
+        <button type="button" class="pill-action-btn" onclick="openCartDrawer()" id="header-cart-btn" aria-label="Keranjang">
+          {{ lucide_icon('shopping-cart', 16) }}
+          <span class="cart-badge" id="header-cart-count">{{ cart_summary.item_count }}</span>
+        </button>
+
+        {% if current_user %}
+          <a href="{{ url_for('auth.account') }}" class="pill-action-btn desktop-only-action" title="{{ current_user.name }}">
+            {{ lucide_icon('user', 16) }}
+            <span class="pill-user-label">{{ current_user.name.split()[0] }}</span>
+          </a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="pill-cta-btn desktop-only-action">Admin</a>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="pill-cta-btn desktop-only-action">Masuk</a>
+        {% endif %}
+
+        <button type="button" class="pill-action-btn mobile-only-btn" onclick="toggleMobileMenu()" id="mobile-menu-btn" aria-label="Buka menu navigasi" aria-expanded="false">
+          {{ lucide_icon('menu', 16) }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Expandable Menu Panel -->
+    <div id="mobile-menu-panel" class="pill-mobile-drawer" hidden>
+      <nav aria-label="Menu Mobile" class="mobile-drawer-links">
+        <a href="{{ url_for('storefront.home') }}" class="mobile-drawer-link {% if request.endpoint == 'storefront.home' %}active{% endif %}">{{ lucide_icon('home', 16) }} Beranda</a>
+        <a href="{{ url_for('storefront.catalog') }}" class="mobile-drawer-link {% if request.endpoint == 'storefront.catalog' and not request.args.get('flash') %}active{% endif %}">{{ lucide_icon('layout-grid', 16) }} Katalog Produk</a>
+        <a href="{{ url_for('storefront.catalog', flash='1') }}" class="mobile-drawer-link {% if request.args.get('flash') == '1' %}active{% endif %}">{{ lucide_icon('zap', 16) }} Flash Sale</a>
+        <a href="{{ url_for('storefront.track_order') }}" class="mobile-drawer-link {% if request.endpoint == 'storefront.track_order' %}active{% endif %}">{{ lucide_icon('truck', 16) }} Lacak Pesanan</a>
+        <a href="{{ url_for('storefront.about_page') }}" class="mobile-drawer-link {% if request.endpoint == 'storefront.about_page' %}active{% endif %}">{{ lucide_icon('store', 16) }} Tentang &amp; Bantuan</a>
+      </nav>
+      <div class="mobile-drawer-footer">
+        {% if current_user %}
+          <a href="{{ url_for('auth.account') }}" class="btn btn-outline btn-sm" style="flex:1;">{{ lucide_icon('user', 15) }} {{ current_user.name.split()[0] }}</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary btn-sm" style="flex:1;">Panel Admin</a>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-sm" style="flex:1;">Masuk Akun</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-outline btn-sm" style="flex:1;">Daftar</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container flash-stack no-print">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" onclick="this.parentElement.remove()" aria-label="Tutup" style="background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;color:inherit;">{{ lucide_icon('x', 16) }}</button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Slide-over Cart Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop no-print" onclick="closeCartDrawer()"></div>
+  <aside id="cart-drawer" class="cart-drawer no-print" aria-label="Keranjang Belanja">
+    <div class="drawer-header">
+      <strong style="font-family:var(--font-heading);font-size:17px;display:inline-flex;align-items:center;gap:8px;color:var(--ink);">{{ lucide_icon('shopping-cart', 18) }} Keranjang Belanja</strong>
+      <button type="button" onclick="closeCartDrawer()" aria-label="Tutup" style="background:var(--input-bg);border:2px solid var(--border-ink);border-radius:8px;width:32px;height:32px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);">{{ lucide_icon('x', 16) }}</button>
+    </div>
+    <div id="drawer-cart-items" class="drawer-body">
+      {% if cart_summary['items'] %}
+        {% for item in cart_summary['items'] %}
+          <div class="drawer-item-row">
+            <img src="{{ item.image_url }}" alt="{{ item.name }}" class="drawer-item-thumb">
+            <div style="flex:1;min-width:0;">
+              <a href="{{ url_for('storefront.product_detail', slug=item.slug) }}" style="font-family:var(--font-heading);font-weight:600;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);">{{ item.name }}</a>
+              {% if item.variant_label %}
+                <div style="font-size:12px;color:var(--muted);">Varian: {{ item.variant_label }}</div>
+              {% endif %}
+              <div style="font-weight:800;font-size:14px;color:var(--ink);margin:4px 0;font-variant-numeric:tabular-nums;">{{ item.unit_price_formatted }}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+                <div class="qty-stepper" style="height:28px;">
+                  <button type="button" onclick="updateCartQty({{ item.cart_id }}, {{ item.quantity - 1 }})" style="height:28px;width:28px;">-</button>
+                  <input type="text" readonly value="{{ item.quantity }}" style="width:32px;font-size:12.5px;">
+                  <button type="button" onclick="updateCartQty({{ item.cart_id }}, {{ item.quantity + 1 }})" style="height:28px;width:28px;">+</button>
+                </div>
+                <button type="button" onclick="removeCartItem({{ item.cart_id }})" style="background:none;border:none;color:var(--danger);font-size:12.5px;font-weight:700;cursor:pointer;">Hapus</button>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:40px 16px;color:var(--muted);">
+          <div style="display:grid;place-items:center;margin-bottom:12px;color:var(--ink);">{{ lucide_icon('shopping-cart', 36) }}</div>
+          <p style="margin:0 0 16px;font-weight:600;color:var(--ink);">Keranjang belanja masih kosong</p>
+          <a href="{{ url_for('storefront.catalog') }}" class="btn btn-primary btn-sm">Jelajahi Produk</a>
+        </div>
+      {% endif %}
+    </div>
+    <div class="drawer-footer">
+      <div class="summary-row" style="margin-bottom:12px;">
+        <span style="color:var(--ink);font-weight:700;">Subtotal Produk</span>
+        <strong id="drawer-subtotal" style="font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums;">{{ cart_summary.subtotal_formatted }}</strong>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;">
+        <a href="{{ url_for('storefront.cart_page') }}" class="btn btn-outline">Lihat Keranjang</a>
+        <a href="{{ url_for('storefront.checkout_page') }}" class="btn btn-primary">Checkout DOKU</a>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast-container" class="toast-container no-print"></div>
+
+  <!-- Fixed Mobile Bottom Parchment Dock -->
+  <nav class="mobile-bottom-nav no-print" aria-label="Navigasi Bawah Ponsel">
+    <a href="{{ url_for('storefront.home') }}" class="mobile-bottom-item {% if request.endpoint == 'storefront.home' %}active{% endif %}">
+      {{ lucide_icon('home', 18) }}
+      <span>Beranda</span>
+    </a>
+    <a href="{{ url_for('storefront.catalog') }}" class="mobile-bottom-item {% if request.endpoint == 'storefront.catalog' %}active{% endif %}">
+      {{ lucide_icon('layout-grid', 18) }}
+      <span>Katalog</span>
+    </a>
+    <button type="button" class="mobile-bottom-item" onclick="toggleMobileSearch(true)">
+      {{ lucide_icon('search', 18) }}
+      <span>Cari</span>
+    </button>
+    <button type="button" class="mobile-bottom-item" onclick="openCartDrawer()" style="position:relative;">
+      {{ lucide_icon('shopping-cart', 18) }}
+      <span class="mobile-cart-badge" data-cart-badge>{{ cart_summary.item_count }}</span>
+      <span>Keranjang</span>
+    </button>
+    <a href="{{ url_for('auth.account') if current_user else url_for('auth.login') }}" class="mobile-bottom-item {% if 'auth.' in (request.endpoint or '') %}active{% endif %}">
+      {{ lucide_icon('user', 18) }}
+      <span>{{ 'Akun' if current_user else 'Masuk' }}</span>
+    </a>
+  </nav>
+
+  <footer class="site-footer no-print">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand">
+            <span class="footer-brand-mark-wrap">
+              <img src="{{ url_for('static', filename='images/logo-bem-ssmi.svg') }}" alt="Logo BEM SSMI" class="footer-brand-mark">
+            </span>
+            <h4 class="footer-brand-name">{{ store_settings.store_name }}</h4>
+          </div>
+          <p class="footer-intro">Merchandise resmi, perlengkapan kuliah, dan tiket acara BEM SSMI terintegrasi DOKU Checkout.</p>
+          <span class="badge badge-brand">Terverifikasi DOKU Checkout v1</span>
+        </div>
+        <div>
+          <h4>Belanja</h4>
+          <ul>
+            <li><a href="{{ url_for('storefront.catalog') }}">Semua Katalog</a></li>
+            <li><a href="{{ url_for('storefront.catalog', flash='1') }}">Promo Flash Sale</a></li>
+            {% for cat in nav_categories[:4] %}
+              <li><a href="{{ url_for('storefront.catalog', kategori=cat.slug) }}">{{ cat.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div>
+          <h4>Layanan Pelanggan</h4>
+          <ul>
+            <li><a href="{{ url_for('storefront.track_order') }}">Lacak Status Pesanan</a></li>
+            <li><a href="{{ url_for('storefront.cart_page') }}">Keranjang Belanja</a></li>
+            <li><a href="{{ url_for('auth.account') }}">Akun &amp; Riwayat Transaksi</a></li>
+            <li><a href="{{ url_for('storefront.about_page') }}">Syarat, Ketentuan &amp; FAQ</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Sekretariat &amp; Kontak</h4>
+          <p style="font-size:13.5px;margin:0 0 8px;">{{ store_settings.store_address }}</p>
+          <p style="font-size:13.5px;margin:0 0 6px;">Email: <strong>{{ store_settings.store_email }}</strong></p>
+          <p style="font-size:13.5px;margin:0;">WhatsApp: <strong>{{ store_settings.store_phone }}</strong></p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 {{ store_settings.store_name }} • SSMI Melesat</span>
+        <span>Pembayaran via DOKU: Virtual Account, QRIS, E-Wallet &amp; Kartu</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

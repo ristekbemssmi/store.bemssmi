@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Akun Saya — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="padding:28px 20px 48px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+    <div>
+      <h1 class="page-heading" style="margin:0;">Akun — {{ current_user.name }}</h1>
+      <div class="page-sub" style="font-size:13.5px;">{{ current_user.email }} • Peran: <span class="badge badge-amber">{{ current_user.role|upper }}</span></div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-accent">Buka Panel Admin</a>
+      {% endif %}
+      <form action="{{ url_for('auth.logout') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-outline">Keluar</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start;">
+    <div style="display:grid;gap:20px;">
+      <div class="card">
+        <h3 class="card-heading">{{ lucide_icon('package', 18) }} Riwayat Pesanan Saya ({{ orders|length }})</h3>
+        {% if orders %}
+          <div style="display:grid;gap:12px;">
+            {% for o in orders %}
+              <div style="border:2px solid var(--border);background:var(--cream);border-radius:10px;padding:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong>{{ o.invoice_number }}</strong>
+                  <span class="badge {% if o.status in ['paid','processing','shipped','completed'] %}badge-green{% elif o.status == 'pending_payment' %}badge-amber{% else %}badge-red{% endif %}">
+                    {{ o.status|upper }}
+                  </span>
+                </div>
+                <div style="font-size:13px;color:var(--muted);margin:4px 0 8px;">{{ o.created_at }} • Kurir: {{ o.courier_code }} {% if o.tracking_number %}(Resi: {{ o.tracking_number }}){% endif %}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="color:var(--ink);">{{ o.total_amount|rupiah }}</strong>
+                  <div style="display:flex;gap:8px;">
+                    <a href="{{ url_for('storefront.payment_status_page', invoice_number=o.invoice_number) }}" class="btn btn-outline btn-sm">Detail</a>
+                    <a href="{{ url_for('storefront.invoice_page', invoice_number=o.invoice_number) }}" class="btn btn-outline btn-sm">Invoice</a>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--muted);">Anda belum memiliki transaksi pesanan.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3 class="card-heading">{{ lucide_icon('heart', 18, '', true) }} Wishlist Saya ({{ wishlist|length }})</h3>
+        {% if wishlist %}
+          <div style="display:grid;gap:10px;">
+            {% for p in wishlist %}
+              <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--cream);border:1.5px solid var(--border);border-radius:10px;">
+                <img src="{{ p.image_url }}" alt="{{ p.name }}" style="width:48px;height:48px;border-radius:8px;border:1.5px solid var(--border-ink);object-fit:cover;">
+                <div style="flex:1;">
+                  <a href="{{ url_for('storefront.product_detail', slug=p.slug) }}" style="font-family:var(--font-heading);font-weight:600;font-size:14px;color:var(--ink);">{{ p.name }}</a>
+                  <div style="font-weight:800;font-size:13.5px;color:var(--ink);">{{ p.price|rupiah }}</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="addToCart({{ p.id }})">+ Keranjang</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="color:var(--muted);">Belum ada produk yang disimpan di wishlist.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div style="display:grid;gap:20px;">
+      <div class="card">
+        <h3 class="card-heading">{{ lucide_icon('user', 18) }} Ubah Profil</h3>
+        <form method="POST" action="{{ url_for('auth.update_profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-group">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" name="name" class="form-control" value="{{ current_user.name }}" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nomor HP / WhatsApp</label>
+            <input type="text" name="phone" class="form-control" value="{{ current_user.phone }}">
+          </div>
+          <button type="submit" class="btn btn-primary">Simpan Profil</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 class="card-heading">{{ lucide_icon('map-pin', 18) }} Buku Alamat Pengiriman</h3>
+        {% if addresses %}
+          <div style="display:grid;gap:10px;margin-bottom:16px;">
+            {% for a in addresses %}
+              <div style="border:2px solid var(--border);background:var(--cream);border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:10px;">
+                <div>
+                  <strong>{{ a.label }} — {{ a.recipient_name }}</strong> {% if a.is_default %}<span class="badge badge-brand">Utama</span>{% endif %}
+                  <div style="font-size:12.5px;color:var(--muted);">{{ a.phone }} • {{ a.full_address }}, {{ a.district }}, {{ a.city }}, {{ a.province }} {{ a.postal_code }}</div>
+                </div>
+                <form method="POST" action="{{ url_for('auth.delete_address', addr_id=a.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger);">Hapus</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <h4 style="margin:0 0 10px;">+ Tambah Alamat Baru</h4>
+        <form method="POST" action="{{ url_for('auth.add_address') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="grid-2">
+            <div class="form-group"><input type="text" name="label" class="form-control" placeholder="Label (Kos/Rumah)" required></div>
+            <div class="form-group"><input type="text" name="recipient_name" class="form-control" placeholder="Nama Penerima" required></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><input type="text" name="phone" class="form-control" placeholder="No. HP" required></div>
+            <div class="form-group">
+              <select name="province" class="form-control" required>
+                {% for prov in provinces %}
+                  <option value="{{ prov.name }}">{{ prov.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><input type="text" name="city" class="form-control" placeholder="Kota/Kab" required></div>
+            <div class="form-group"><input type="text" name="district" class="form-control" placeholder="Kecamatan"></div>
+            <div class="form-group"><input type="text" name="postal_code" class="form-control" placeholder="Kode Pos"></div>
+          </div>
+          <div class="form-group">
+            <textarea name="full_address" rows="2" class="form-control" placeholder="Alamat lengkap..." required></textarea>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;">
+            <input type="checkbox" name="is_default" value="1"> Jadikan alamat utama
+          </label>
+          <button type="submit" class="btn btn-outline btn-block">Simpan Alamat</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

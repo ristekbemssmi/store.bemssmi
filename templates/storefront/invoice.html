@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Invoice {{ order.invoice_number }} — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container page-shell page-narrow">
+  <div class="no-print page-heading-row" style="margin-bottom:14px;">
+    <a href="{{ url_for('storefront.payment_status_page', invoice_number=order.invoice_number) }}" class="btn btn-outline btn-sm">← Kembali</a>
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm">{{ lucide_icon('printer', 15) }} Cetak / Simpan PDF Invoice</button>
+  </div>
+
+  <div class="card invoice-sheet">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;padding-bottom:20px;border-bottom:2px dashed rgba(35,48,61,0.3);">
+      <div>
+        <div style="font-family:var(--font-heading);font-size:20px;font-weight:700;color:var(--navy-title);">{{ store_settings.store_name }}</div>
+        <div class="mini-note" style="max-width:360px;">{{ store_settings.store_address }}</div>
+        <div class="mini-note">{{ store_settings.store_email }} • {{ store_settings.store_phone }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:var(--font-heading);font-size:24px;font-weight:700;color:var(--ink);">INVOICE</div>
+        <div style="font-weight:800;color:var(--navy-title);">{{ order.invoice_number }}</div>
+        <div class="mini-note">Tanggal: {{ order.created_at }}</div>
+        <div style="margin-top:6px;">
+          <span class="badge {% if order.status in ['paid','processing','shipped','completed'] %}badge-green{% else %}badge-amber{% endif %}">
+            {{ 'LUNAS' if order.status in ['paid','processing','shipped','completed'] else order.status|upper }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin:20px 0;">
+      <div>
+        <div class="info-label">Ditagihkan &amp; Dikirim Kepada</div>
+        <div style="font-weight:800;font-size:15px;margin-top:4px;">{{ order.customer_name }}</div>
+        <div style="font-size:13.5px;">{{ order.customer_phone }} • {{ order.customer_email }}</div>
+        <div style="font-size:13px;color:var(--ink-2);margin-top:4px;">
+          {{ order.shipping_address }}, {{ order.shipping_district }}, {{ order.shipping_city }}, {{ order.shipping_province }} {{ order.shipping_postal_code }}
+        </div>
+      </div>
+      <div>
+        <div class="info-label">Informasi Pengiriman &amp; Pembayaran</div>
+        <div style="font-size:13.5px;margin-top:4px;">Ekspedisi: <strong>{{ order.courier_code }} — {{ order.courier_service }}</strong></div>
+        <div style="font-size:13.5px;">Nomor Resi: <strong>{{ order.tracking_number or 'Menunggu Pengiriman' }}</strong></div>
+        <div style="font-size:13.5px;">Payment Gateway: <strong>DOKU ({{ order.payment_channel or order.payment_method_pref }})</strong></div>
+        {% if order.paid_at %}<div style="font-size:13.5px;">Waktu Lunas: <strong>{{ order.paid_at }}</strong></div>{% endif %}
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Deskripsi Produk</th>
+            <th>Harga Satuan</th>
+            <th>Qty</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for it in items %}
+            <tr>
+              <td><code>{{ it.sku }}</code></td>
+              <td>
+                <strong>{{ it.product_name }}</strong>
+                {% if it.variant_label %}<div class="mini-note">Varian: {{ it.variant_label }}</div>{% endif %}
+              </td>
+              <td>{{ it.unit_price|rupiah }}</td>
+              <td>{{ it.quantity }}</td>
+              <td><strong>{{ it.subtotal|rupiah }}</strong></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:20px;">
+      <div class="mini-note" style="max-width:420px;">
+        <strong>Catatan:</strong> {{ order.notes or 'Terima kasih telah mendukung unit usaha resmi BEM SSMI.' }}
+      </div>
+      <div class="order-summary" style="width:min(100%, 300px);">
+        <div class="summary-row"><span>Subtotal Produk</span><strong>{{ order.subtotal|rupiah }}</strong></div>
+        <div class="summary-row"><span>Ongkos Kirim</span><strong>{{ order.shipping_cost|rupiah }}</strong></div>
+        {% if order.discount_amount > 0 %}
+          <div class="summary-row" style="color:var(--success);"><span>Potongan Voucher ({{ order.voucher_code }})</span><strong>-{{ order.discount_amount|rupiah }}</strong></div>
+        {% endif %}
+        <div class="summary-row summary-total"><span>Total Tagihan</span><span class="navy">{{ order.total_amount|rupiah }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

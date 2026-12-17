@@ -1,0 +1,49 @@
+{% from 'components/icons.html' import lucide_icon %}
+{% macro render_product_card(p, wishlist_ids) %}
+<article class="product-card">
+  <div class="product-thumb">
+    <a href="{{ url_for('storefront.product_detail', slug=p.slug) }}">
+      <img src="{{ p.image_url }}" alt="{{ p.name }}">
+    </a>
+    <div class="product-badges">
+      {% if p.is_flash_sale %}
+        <span class="badge badge-red">{{ lucide_icon('zap', 12) }} Flash Sale</span>
+      {% endif %}
+      {% if p.compare_at_price and p.compare_at_price > p.price %}
+        {% set disc = ((p.compare_at_price - p.price) * 100 / p.compare_at_price)|round|int %}
+        <span class="badge badge-amber">Hemat {{ disc }}%</span>
+      {% endif %}
+    </div>
+    <button type="button" class="wishlist-float {% if p.id in wishlist_ids %}active{% endif %}" onclick="toggleWishlist({{ p.id }}, this)" title="Simpan ke wishlist" aria-label="Simpan ke wishlist">
+      {{ lucide_icon('heart', 16, '', p.id in wishlist_ids) }}
+    </button>
+  </div>
+
+  <div class="product-body">
+    <span class="product-cat-label">{{ p.category_name }}</span>
+    <a href="{{ url_for('storefront.product_detail', slug=p.slug) }}" class="product-title">{{ p.name }}</a>
+
+    <div class="product-price-row">
+      <span class="price-now">{{ p.price|rupiah }}</span>
+      {% if p.compare_at_price and p.compare_at_price > p.price %}
+        <span class="price-old">{{ p.compare_at_price|rupiah }}</span>
+      {% endif %}
+    </div>
+
+    <div class="product-meta">
+      <span style="display:inline-flex;align-items:center;gap:4px;">
+        <span class="star-accent" style="display:inline-flex;">{{ lucide_icon('star', 14, '', true) }}</span>
+        {{ '%.1f'|format(p.rating_avg) }} • {{ p.sold_count }} terjual
+      </span>
+      <span>{% if p.stock > 0 %}Stok {{ p.stock }}{% else %}<strong class="text-danger">Habis</strong>{% endif %}</span>
+    </div>
+
+    <div class="product-actions">
+      <button type="button" class="btn btn-primary btn-sm card-add-btn" onclick="addToCart({{ p.id }})" {% if p.stock <= 0 %}disabled{% endif %}>
+        + Keranjang
+      </button>
+      <a href="{{ url_for('storefront.product_detail', slug=p.slug) }}" class="btn btn-outline btn-sm">Detail</a>
+    </div>
+  </div>
+</article>
+{% endmacro %}

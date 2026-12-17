@@ -1,0 +1,22 @@
+services:
+  web:
+    build: .
+    container_name: bem-ssmi-store
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5000}:5000"
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      PORT: "5000"
+      DATABASE_PATH: /app/data/ecommerce.db
+      UPLOAD_FOLDER: /app/static/uploads
+      TRUST_PROXY: "1"
+    volumes:
+      - store_db:/app/data
+      - store_uploads:/app/static/uploads
+
+volumes:
+  store_db:
+  store_uploads:

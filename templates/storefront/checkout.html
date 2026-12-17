@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+{% from 'components/icons.html' import lucide_icon %}
+{% block title %}Checkout &amp; Pembayaran DOKU — {{ store_settings.store_name }}{% endblock %}
+
+{% block content %}
+<div class="container page-shell">
+  <div class="page-heading-row">
+    <h1 class="page-title">Checkout &amp; Pembayaran DOKU</h1>
+    <span class="badge badge-amber">Mode DOKU: {{ doku_creds.mode|upper }}</span>
+  </div>
+
+  <form id="checkout-form" action="{{ url_for('api.submit_checkout') }}" method="POST" class="checkout-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" id="applied-voucher-hidden" name="voucher_code" value="">
+
+    <div class="stack-md">
+      {% if addresses %}
+        <div class="card">
+          <h3 class="card-heading">{{ lucide_icon('map-pin', 18) }} Pilih Alamat Tersimpan</h3>
+          <div style="display:grid;gap:10px;">
+            {% for a in addresses %}
+              <label class="radio-card" onclick="fillSavedAddress(this)"
+                     data-name="{{ a.recipient_name }}"
+                     data-phone="{{ a.phone }}"
+                     data-province="{{ a.province }}"
+                     data-city="{{ a.city }}"
+                     data-district="{{ a.district }}"
+                     data-zip="{{ a.postal_code }}"
+                     data-address="{{ a.full_address }}">
+                <div>
+                  <strong>{{ a.label }} — {{ a.recipient_name }}</strong> ({{ a.phone }})
+                  <div class="mini-note">{{ a.full_address }}, {{ a.district }}, {{ a.city }}, {{ a.province }} {{ a.postal_code }}</div>
+                </div>
+                <input type="radio" name="saved_addr" {% if loop.first %}checked{% endif %}>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="card">
+        <h3 class="card-heading">1. Data Penerima &amp; Alamat Pengiriman</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nama Lengkap Penerima *</label>
+            <input type="text" id="chk-name" name="customer_name" class="form-control" required
+                   value="{{ addresses[0].recipient_name if addresses else (current_user.name if current_user else '') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email (untuk Invoice) *</label>
+            <input type="email" id="chk-email" name="customer_email" class="form-control" required
+                   value="{{ current_user.email if current_user else '' }}" placeholder="nama@email.com">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Nomor WhatsApp / HP *</label>
+            <input type="text" id="chk-phone" name="customer_phone" class="form-control" required
+                   value="{{ addresses[0].phone if addresses else (current_user.phone if current_user else '') }}" placeholder="0812xxxxxxxx">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Provinsi Tujuan *</label>
+            <select id="chk-province" name="shipping_province" class="form-control" required onchange="refreshShippingRates()">
+              {% set sel_prov = addresses[0].province if addresses else 'Jawa Barat' %}
+              {% for prov in provinces %}
+                <option value="{{ prov.name }}" {% if prov.name == sel_prov %}selected{% endif %}>{{ prov.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Kota / Kabupaten *</label>
+            <input type="text" id="chk-city" name="shipping_city" class="form-control" required
+                   value="{{ addresses[0].city if addresses else 'Depok' }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kecamatan</label>
+            <input type="text" id="chk-district" name="shipping_district" class="form-control"
+                   value="{{ addresses[0].district if addresses else '' }}" placeholder="Contoh: Beji">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kode Pos</label>
+            <input type="text" id="chk-zip" name="shipping_postal_code" class="form-control"
+                   value="{{ addresses[0].postal_code if addresses else '' }}" placeholder="16424">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Alamat Lengkap *</label>
+          <textarea id="chk-address" name="shipping_address" rows="2" class="form-control" required placeholder="Jalan, nomor rumah/kos, patokan">{{ addresses[0].full_address if addresses else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-heading">
+          <h3 class="card-heading" style="margin:0;">2. Pilih Ekspedisi / Pengiriman</h3>
+          <span class="mini-note">Berat Total: <strong>{{ cart.total_weight_grams }}g</strong></span>
+        </div>
+        <div id="shipping-options-list" class="stack-sm">
+          {% for opt in shipping_options %}
+            <label class="radio-card {% if loop.first %}selected{% endif %}">
+              <div style="display:flex;gap:10px;align-items:flex-start;">
+                <input type="radio" name="courier_option" value="{{ opt.id }}" data-cost="{{ opt.cost }}"
+                       {% if loop.first %}checked{% endif %} onchange="updateOrderTotals()">
+                <div>
+                  <strong>{{ opt.code }} — {{ opt.service }}</strong>
+                  <div class="mini-note">{{ opt.desc }} • Estimasi {{ opt.etd }}</div>
+                </div>
+              </div>
+              <strong class="navy" style="white-space:nowrap;">{{ 'GRATIS' if opt.cost == 0 else opt.cost|rupiah }}</strong>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-heading">3. Pilih Metode Pembayaran DOKU</h3>
+        <div class="grid-2">
+          {% for code, info in payment_channels.items() %}
+            <label class="radio-card {% if loop.first %}selected{% endif %}" style="align-items:center;">
+              <div style="display:flex;gap:9px;align-items:center;">
+                <input type="radio" name="payment_method_pref" value="{{ code }}" {% if loop.first %}checked{% endif %}>
+                <span style="font-size:13px;font-weight:700;line-height:1.35;">{{ info.label }}</span>
+              </div>
+            </label>
+          {% endfor %}
+        </div>
+
+        <div class="form-group" style="margin-top:16px;margin-bottom:0;">
+          <label class="form-label">Catatan Pesanan (Opsional)</label>
+          <input type="text" name="notes" class="form-control" placeholder="Catatan untuk penjual">
+        </div>
+      </div>
+    </div>
+
+    <aside class="card summary-sticky">
+      <h3 class="card-heading">Ringkasan Pesanan</h3>
+      <div class="order-items-scroll">
+        {% for item in cart['items'] %}
+          <div class="order-item-row">
+            <img src="{{ item.image_url }}" alt="{{ item.name }}">
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.name }}</div>
+              <div class="mini-note">{{ item.quantity }}x {{ item.unit_price_formatted }} {{ ('(' + item.variant_label + ')') if item.variant_label else '' }}</div>
+            </div>
+            <strong style="font-size:13px;">{{ item.line_total_formatted }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Voucher Input -->
+      <div class="form-group">
+        <label class="form-label">Punya Kode Voucher / Promo?</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="voucher-input" class="form-control" placeholder="Contoh: BEMSSMI10" style="text-transform:uppercase;">
+          <button type="button" class="btn btn-outline" onclick="applyVoucherCode()">Pakai</button>
+        </div>
+        <div id="voucher-feedback" style="font-size:12.5px;margin-top:6px;"></div>
+        {% if vouchers %}
+          <div class="mini-note" style="margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <span>Klik coba:</span>
+            {% for v in vouchers[:3] %}
+              <button type="button" class="voucher-chip" onclick="document.getElementById('voucher-input').value='{{ v.code }}';applyVoucherCode();">{{ v.code }}</button>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="summary-row">
+        <span>Subtotal Produk ({{ cart.item_count }} item)</span>
+        <strong>{{ cart.subtotal_formatted }}</strong>
+      </div>
+      <div class="summary-row">
+        <span>Ongkos Kirim</span>
+        <strong id="sum-shipping">{{ 'GRATIS' if shipping_options[0].cost == 0 else shipping_options[0].cost|rupiah }}</strong>
+      </div>
+      <div class="summary-row" id="sum-discount-row" style="display:none;color:var(--success);">
+        <span>Diskon Voucher (<span id="sum-voucher-code"></span>)</span>
+        <strong id="sum-discount">-Rp 0</strong>
+      </div>
+      <div class="summary-row summary-total">
+        <span>Total Pembayaran</span>
+        <span id="sum-total" class="navy">{{ (cart.subtotal + shipping_options[0].cost)|rupiah }}</span>
+      </div>
+
+      <button type="submit" id="btn-submit-checkout" class="btn btn-primary btn-lg btn-block" style="margin-top:16px;">
+        {{ lucide_icon('lock', 16) }} Bayar Aman via DOKU
+      </button>
+      <p class="mini-note" style="text-align:center;margin:10px 0 0;">
+        Pembayaran diproses aman melalui DOKU Checkout.
+      </p>
+    </aside>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const cartSubtotal = {{ cart.subtotal }};
+  const cartWeight = {{ cart.total_weight_grams }};
+  let currentDiscount = 0;
+
+  function fillSavedAddress(card) {
+    document.getElementById("chk-name").value = card.dataset.name;
+    document.getElementById("chk-phone").value = card.dataset.phone;
+    document.getElementById("chk-province").value = card.dataset.province;
+    document.getElementById("chk-city").value = card.dataset.city;
+    document.getElementById("chk-district").value = card.dataset.district;
+    document.getElementById("chk-zip").value = card.dataset.zip;
+    document.getElementById("chk-address").value = card.dataset.address;
+    refreshShippingRates();
+  }
+
+  function updateOrderTotals() {
+    const selected = document.querySelector('input[name="courier_option"]:checked');
+    const shipCost = selected ? parseInt(selected.dataset.cost || "0", 10) : 0;
+    document.getElementById("sum-shipping").textContent = shipCost === 0 ? "GRATIS" : formatRupiah(shipCost);
+    const grand = Math.max(1000, cartSubtotal - currentDiscount + shipCost);
+    document.getElementById("sum-total").textContent = formatRupiah(grand);
+  }
+
+  async function refreshShippingRates() {
+    const prov = document.getElementById("chk-province").value;
+    const res = await fetch(`/api/shipping/rates?province=${encodeURIComponent(prov)}&weight=${cartWeight}&subtotal=${cartSubtotal}`);
+    const data = await res.json();
+    if (!data.ok) return;
+    const container = document.getElementById("shipping-options-list");
+    container.innerHTML = data.options.map((opt, idx) => `
+      <label class="radio-card ${idx === 0 ? 'selected' : ''}">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <input type="radio" name="courier_option" value="${opt.id}" data-cost="${opt.cost}" ${idx === 0 ? 'checked' : ''} onchange="updateOrderTotals()">
+          <div>
+            <strong>${opt.code} — ${opt.service}</strong>
+            <div class="mini-note">${opt.desc} • Estimasi ${opt.etd}</div>
+          </div>
+        </div>
+        <strong class="navy" style="white-space:nowrap;">${opt.cost_formatted}</strong>
+      </label>`).join("");
+    updateOrderTotals();
+  }
+
+  async function applyVoucherCode() {
+    const code = document.getElementById("voucher-input").value.trim().toUpperCase();
+    const fb = document.getElementById("voucher-feedback");
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    if (!code) return;
+    const res = await fetch("/api/vouchers/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+      body: JSON.stringify({ code, subtotal: cartSubtotal }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      currentDiscount = 0;
+      document.getElementById("applied-voucher-hidden").value = "";
+      document.getElementById("sum-discount-row").style.display = "none";
+      fb.innerHTML = `<span class="form-error">${data.error}</span>`;
+      updateOrderTotals();
+      return;
+    }
+    currentDiscount = data.voucher.discount_amount;
+    document.getElementById("applied-voucher-hidden").value = data.voucher.code;
+    document.getElementById("sum-voucher-code").textContent = data.voucher.code;
+    document.getElementById("sum-discount").textContent = "-" + data.voucher.discount_formatted;
+    document.getElementById("sum-discount-row").style.display = "flex";
+    fb.innerHTML = `<span class="form-success">${data.voucher.title} (-${data.voucher.discount_formatted}) diterapkan</span>`;
+    updateOrderTotals();
+  }
+</script>
+{% endblock %}
